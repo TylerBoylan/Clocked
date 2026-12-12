@@ -46,6 +46,11 @@
   ];
   const PRIMARY_ROLES = ["scorer", "shooter", "took", "hitter", "player", "won", "blocked"];
 
+  function listedGame(game, showSample) {
+    if (!game) return false;
+    const sample = !!game.sample || String(game.gameId) === "2026020499";
+    return !!showSample || !sample;
+  }
   function roleTracked(role, patterns) {
     const r = String(role || "").toLowerCase();
     if (!r) return false;
@@ -520,7 +525,7 @@
 
   return {
     DEFAULT_ROLE_PATTERNS, TRACKED_POSITIONS, FINAL_STATES, CALL_TOLERANCE_SEC,
-    roleTracked, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
+    listedGame, roleTracked, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
     typeLabel, periodLabel, periodKey, clockSeconds, labelize,
     normalizePlay, normalizeGame, rosterIndex, teamIndex,
     diffEvents, countChanges, headline, compareEvents, matchCalls, viewRank, buildSampleEvents,

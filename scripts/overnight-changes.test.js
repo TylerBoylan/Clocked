@@ -11,6 +11,15 @@ function test(name, fn) {
   catch (e) { failed++; console.error("FAIL " + name + "\n" + (e && e.stack || e)); }
 }
 
+test("the sample game stays out of the list unless asked for", () => {
+  const sample = { gameId: 2026020499, sample: true, away: "EDM", home: "BUF" };
+  const real = { gameId: 2026020511, sample: false, away: "CGY", home: "PHI" };
+  assert.strictEqual(Audit.listedGame(sample, false), false);
+  assert.strictEqual(Audit.listedGame({ gameId: 2026020499, sample: false }, false), false);
+  assert.strictEqual(Audit.listedGame(sample, true), true);
+  assert.strictEqual(Audit.listedGame(real, false), true);
+});
+
 test("tracked roles include scoring and skip spotter", () => {
   const patterns = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/audits/config.json"), "utf8")).trackedRolePatterns;
   const schedule = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8"));
