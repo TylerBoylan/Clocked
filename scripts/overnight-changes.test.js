@@ -260,6 +260,40 @@ test("pay periods and location hours are unchanged", () => {
   assert.strictEqual(saved[5].mode, "Remote");
   assert.strictEqual(saved[5].hours, "6");
   assert.strictEqual(api.markFlyersInPerson(saved), 0);
+  const dec16 = schedule.games.find(g => g.id === "nhl-2026-12-16-547");
+  assert.strictEqual(dec16.home, "PHI");
+  assert.strictEqual(dec16.remote, false);
+  const forced = api.gameToShift({id:"phi-remote", date:"2026-12-16", time:"19:30", away:"NYR", home:"PHI", role:"Central Scorer - Event Analyst", remote:true, needsConfirm:true});
+  assert.strictEqual(forced.mode, "In-person");
+  assert.strictEqual(forced.hours, "");
+  assert.strictEqual(api.hoursOf(forced), 5);
+  assert.strictEqual(api.grossOf(forced, api.DEF_SET), 145);
+  assert.strictEqual(api.gameToShift({id:"away", date:"2026-12-12", away:"PIT", home:"TBL", role:"Central Scorer - Shot Attempts - Visitor", remote:true}).mode, "Remote");
+  schedule.games.filter(g => g.home === "PHI").forEach(g => {
+    assert.strictEqual(api.gameToShift(g).mode, "In-person", g.id);
+  });
+  const phone = [
+    { id: "nhl-2026-12-16-547", mode: "Remote", hours: "", home: "PHI", away: "NYR", notes: "keep" },
+    { id: "nhl-2026-12-18-562", mode: "Remote", hours: "6", home: "PHI", away: "DET" },
+    { id: "nhl-2026-12-12-516", mode: "Remote", hours: "", home: "TBL", away: "PIT" },
+    { id: "s-extra", mode: "Remote", hours: "3", home: "EDM", away: "ANA" }
+  ];
+  assert.strictEqual(api.markPhiHomeInPerson(phone), 2);
+  assert.strictEqual(phone.length, 4);
+  assert.strictEqual(phone[0].mode, "In-person");
+  assert.strictEqual(phone[0].hours, "");
+  assert.strictEqual(phone[0].notes, "keep");
+  assert.strictEqual(api.grossOf(phone[0], api.DEF_SET), 145);
+  assert.strictEqual(phone[1].mode, "In-person");
+  assert.strictEqual(phone[1].hours, "6");
+  assert.strictEqual(api.grossOf(phone[1], api.DEF_SET), 174);
+  assert.strictEqual(phone[2].mode, "Remote");
+  assert.strictEqual(phone[3].mode, "Remote");
+  assert.strictEqual(api.markPhiHomeInPerson(phone), 0);
+  assert.ok(!/\.rem\.done\{background/.test(html));
+  assert.ok(!/\.fly\.done\{background/.test(html));
+  assert.ok(html.includes(".cal .d.rem{background:#c42a24}"));
+  assert.ok(html.includes(".cal .d.fly{background:#d06800}"));
 });
 
 if (failed) {
