@@ -172,10 +172,36 @@
     if (raw === "P3" || raw === "3") return "3";
     return raw.replace(/^P/, "") || t;
   }
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  // Digits only, colon before the last two. "1" stays "1", "113" becomes "1:13", "1136" becomes "11:36".
+  // If the keystroke only removed the inserted colon, drop one digit so backspace still deletes a number.
+  function formatClockTyping(value, previous) {
+    const prev = String(previous == null ? "" : previous);
+    let digits = String(value == null ? "" : value).replace(/\D/g, "").slice(0, 4);
+    const prevDigits = prev.replace(/\D/g, "").slice(0, 4);
+    if (prev && String(value == null ? "" : value).length < prev.length && digits === prevDigits && digits.length) {
+      digits = digits.slice(0, -1);
+    }
+    if (digits.length <= 2) return digits;
+    return digits.slice(0, -2) + ":" + digits.slice(-2);
+  }
+  // "11:36", "1:13", "1136", and "936" all become "MM:SS". One or two digits are seconds.
+  function normClock(t) {
+    const raw = String(t == null ? "" : t).trim();
+    let min, sec;
+    const colon = raw.match(/^(\d{1,2}):(\d{2})$/);
+    if (colon) { min = +colon[1]; sec = +colon[2]; }
+    else if (/^\d{1,4}$/.test(raw)) {
+      if (raw.length <= 2) { min = 0; sec = +raw; }
+      else { min = +raw.slice(0, -2); sec = +raw.slice(-2); }
+    } else return null;
+    if (min > 30 || sec > 59 || min < 0 || sec < 0) return null;
+    return pad2(min) + ":" + pad2(sec);
+  }
   function clockSeconds(t) {
-    const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})$/);
-    if (!m) return null;
-    return (+m[1]) * 60 + (+m[2]);
+    const n = normClock(t);
+    if (!n) return null;
+    return (+n.slice(0, 2)) * 60 + (+n.slice(3));
   }
   function strengthLabel(code) {
     const s = String(code || "");
@@ -534,7 +560,7 @@
   return {
     DEFAULT_ROLE_PATTERNS, TRACKED_POSITIONS, FINAL_STATES, CALL_TOLERANCE_SEC,
     listedGame, roleTracked, overnightScheduleGames, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
-    typeLabel, periodLabel, periodKey, clockSeconds, labelize,
+    typeLabel, periodLabel, periodKey, clockSeconds, normClock, formatClockTyping, labelize,
     normalizePlay, normalizeGame, rosterIndex, teamIndex,
     diffEvents, countChanges, headline, compareEvents, matchCalls, viewRank, buildSampleEvents,
     eventText, primaryPlayer

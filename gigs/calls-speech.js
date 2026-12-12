@@ -119,6 +119,12 @@
       const time = clock(match[1], match[2]);
       if (time) return { time: time, rest: cut(text, match) };
     }
+    match = text.match(/\b(\d{3,4})\b/);
+    if (match) {
+      const digits = match[1];
+      const time = clock(digits.slice(0, -2), digits.slice(-2));
+      if (time) return { time: time, rest: cut(text, match) };
+    }
     match = text.match(/\b(\d{1,2})\s+seconds?\b/);
     if (match && +match[1] < 60) return { time: clock(0, match[1]), rest: cut(text, match) };
     match = text.match(/\b(\d{1,2})\s+(\d{2})\b/);

@@ -324,7 +324,7 @@ let calls=JSON.parse(localStorage.getItem("gt_calls")||"{}");
 const saveCalls=()=>localStorage.setItem("gt_calls",JSON.stringify(calls));
 const CALL_LABEL={up:"Thumbs up",x:"Red X",yes:"50/50 yes",no:"50/50 no"};
 const CALL_TYPES=[["","Any type"],["goal","Goal"],["penalty","Penalty"],["shot-on-goal","Shot on goal"],["missed-shot","Missed shot"],["blocked-shot","Blocked shot"],["hit","Hit"],["faceoff","Faceoff"],["giveaway","Giveaway"],["takeaway","Takeaway"],["stoppage","Stoppage"]];
-function normClock(t){const m=String(t||"").trim().match(/^(\d{1,2}):(\d{2})$/);if(!m)return null;const min=+m[1],sec=+m[2];if(min>30||sec>59)return null;return pad(min)+":"+pad(sec)}
+function normClock(t){return Audit.normClock(t)}
 function callKeys(g){return [g&&g.gameId!=null?String(g.gameId):null,g&&g.scheduleId].filter(Boolean)}
 function readCalls(g){const map=new Map();callKeys(g).forEach(k=>(calls[k]||[]).forEach(c=>map.set(c.id,c)));return [...map.values()].sort((a,b)=>String(a.period).localeCompare(String(b.period))||String(a.time).localeCompare(String(b.time)))}
 function writeCallList(g,list){callKeys(g).forEach(k=>{calls[k]=list});saveCalls()}
@@ -431,9 +431,9 @@ function renderAudit(){
   <button type="button" class="micbtn" id="a-mic" aria-pressed="false" aria-label="Tap to talk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="a-mic-label">Tap to talk</span></button>
   <div class="micline" id="a-mic-line"></div>
   <div class="sub" id="a-mic-hint"></div>
-  <div class="row"><div><label>Period</label><select id="a-period"><option>1</option><option>2</option><option>3</option><option>OT</option><option>SO</option></select></div><div><label>Time</label><input id="a-time" inputmode="numeric" placeholder="11:06" autocomplete="off"></div></div>
-  <label>Event type</label><select id="a-type">${CALL_TYPES.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>
-  <label>Note (optional)</label><input id="a-note" placeholder="What you saw">
+  <div class="row"><div><label>Period</label><select id="a-period" name="clocked-period" autocomplete="off" autocorrect="off" autocapitalize="off"><option>1</option><option>2</option><option>3</option><option>OT</option><option>SO</option></select></div><div><label>Time</label><input id="a-time" name="clocked-time" inputmode="numeric" placeholder="11:06" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div></div>
+  <label>Event type</label><select id="a-type" name="clocked-type" autocomplete="off" autocorrect="off" autocapitalize="off">${CALL_TYPES.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>
+  <label>Note (optional)</label><input id="a-note" name="clocked-note" placeholder="What you saw" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
   <div class="callgrid" style="margin-top:12px"><button type="button" class="up" data-acall="up">Thumbs up</button><button type="button" class="x" data-acall="x">Red X</button><button type="button" class="yes" data-acall="yes">50/50 yes</button><button type="button" class="no" data-acall="no">50/50 no</button></div>
   <button type="button" class="pri" id="a-save" style="width:100%;margin-top:10px" disabled>Save this call</button>
   <div class="sub" id="a-heard" style="margin-top:8px"></div>
@@ -453,6 +453,12 @@ function renderAudit(){
   if(saveBtn) saveBtn.onclick=()=>saveHeardCall(g);
   const mic=$("#a-mic");
   if(mic) mic.onclick=toggleTalk;
+  const timeInput=$("#a-time");
+  if(timeInput) timeInput.addEventListener("input",()=>{
+    const next=Audit.formatClockTyping(timeInput.value, timeInput.dataset.prev||"");
+    timeInput.value=next;
+    timeInput.dataset.prev=next;
+  });
   if(!talkSupported()) talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.");
   talkDemo();
 }
@@ -471,7 +477,7 @@ function applyTalk(text){
   const p=CallSpeech.parseCallTranscript(text);
   const period=$("#a-period"),time=$("#a-time"),type=$("#a-type"),note=$("#a-note");
   if(period&&p.period)period.value=p.period;
-  if(time&&p.time)time.value=p.time;
+  if(time&&p.time){time.value=p.time;time.dataset.prev=p.time}
   if(type&&p.type)type.value=p.type;
   if(note&&p.note)note.value=p.note;
   talkHeardCall=p.call||"";
