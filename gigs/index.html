@@ -33,6 +33,12 @@ label{font-size:12px;color:var(--mut);display:block;margin:10px 2px 4px}
 .ngr{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:8px}.ngr .lg{width:24px;height:24px}.ngr .lg img{width:24px;height:24px}
 .stt{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;cursor:pointer;margin-top:10px}.stt .chev{color:var(--mut);margin-left:4px}.stat{background:var(--card);border-radius:var(--r);padding:9px 12px}.stat b{display:block;font-size:18px;margin:2px 0 1px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--mut)}
 .flag{color:var(--yel);font-size:12px;font-weight:700;margin-top:4px}
+.htag{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:#e8e8e8;color:#111;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:16px;vertical-align:1px}
+button.chip{min-height:36px;height:36px;padding:0 10px;font-size:13px;border-radius:10px;flex:0 0 auto}
+.smeta{display:flex;align-items:center;gap:8px;margin-top:2px}
+.smeta .sub{flex:1;min-width:0;font-size:12px;line-height:1.25}
+.swf .lg,.swf .lg img{width:22px;height:22px}
+.swf .row>div:first-child{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .ngc{padding:8px 12px;margin-bottom:6px}.ngc .match{margin:0 0 4px;gap:4px}.ngc .match .side{flex-direction:row;justify-content:center;gap:6px;font-size:14px}.ngc .at{font-size:12px}.ngc .lg.big2,.ngc .lg.big2 img{width:26px;height:26px}.ngc .lg.big2 .badge{font-size:10px}.ngc .row{gap:6px}.ngc .row>div>div:first-child{font-size:13px}.ngc .sub{font-size:11px}.ngc .pay{font-size:17px!important;line-height:1.1}.ngc .flag{font-size:11px;margin-top:2px}
 .sl{padding:4px 14px}.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}.srow:last-child{border:0}.srow .sub{font-size:10px}.srow b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tm{display:inline-flex;align-items:center;gap:6px;font-weight:700}
@@ -45,11 +51,11 @@ label{font-size:12px;color:var(--mut);display:block;margin:10px 2px 4px}
 .match .side{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-weight:700}
 .match .at{color:var(--mut);font-size:15px}
 /* swipe rows */
-.swr{position:relative;border-radius:16px;overflow:hidden;margin:0 0 10px;background:#2a2a2a}
+.swr{position:relative;border-radius:14px;overflow:hidden;margin:0 0 6px;background:#2a2a2a}
 .swa{position:absolute;inset:0 0 0 auto;display:flex}
 .swa button{border-radius:0;min-height:100%;width:80px}
 .swa .ed{background:#5a5a5a;color:#fff}.swa .dl{background:#fff;color:#000}
-.swf{position:relative;background:var(--card);padding:14px;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;border-left:4px solid var(--gry)}
+.swf{position:relative;background:var(--card);padding:8px 10px;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;border-left:4px solid var(--gry)}
 .swf.w{border-left-color:#fff}.swf.u{border-left-color:#777}
 .swf.drag{transition:none}
 .seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
@@ -186,10 +192,18 @@ function series(shifts,set,mode){const m={};for(const s of shifts){if(!s.date)co
 function nextGame(shifts,todayStr){return shifts.filter(s=>s.status!=="worked"&&s.date>=todayStr).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")))[0]||null}
 function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SA-H":r.includes("visitor")||r.includes("away")?"SA-V":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("sav"))return"SAV";if(r.includes("scor"))return"Scorer";return"Other"}
 // Logged `hours` are kept. estHours was the old flat 3h guess and is not copied, so a blank hours field follows location.
-function gameToShift(g){const[h,m]=(g.time||"").split(":").map(Number),tt=g.time?((h%12||12)+":"+pad(m)+(h<12?" AM":" PM")+" ET start. "):"";
- const mode=g.remote===false?"In-person":"Remote";
- return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,
- notes:tt+(g.needsConfirm!==false?"Hours estimated – confirm. ":"")+(g.role||"")+(g.gameNumber?" (Game #"+g.gameNumber+")":"")}}
+function gameToShift(g){const mode=g.remote===false?"In-person":"Remote";
+ return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,notes:""}}
+// Imported games used to store a generated note (start time, hours estimate, role, game number). That is not something the user typed.
+function userNote(notes){
+  const raw=String(notes||"").replace(/\s+/g," ").trim();
+  if(!raw)return "";
+  const had=/\d{1,2}:\d{2}\s*(?:AM|PM)|\bHours estimated\b|\(Game #\d+\)/i.test(raw);
+  let t=raw.replace(/^\d{1,2}:\d{2}\s*(?:AM|PM)(?:\s*ET)?\s*start\.\s*/i,"").replace(/^Hours estimated\s*[–-]\s*confirm\.?\s*/i,"").replace(/\s*\(Game #\d+\)/gi,"").trim();
+  if(!had)return t;
+  t=t.replace(/^(?:Event Analyst|Spotter & Video(?: \(SAV\))?|Central Scorer - Event Analyst|Central Scorer - Shot Attempts - (?:Visitor|Home|Away))\b\s*/i,"").trim();
+  return t;
+}
 // merge schedule games: skip ids already imported (deleted/edited stay as user left them) and same date+away+home already present
 function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imported.slice();let added=0;
  for(const g of games||[]){if(!g||!g.id||imported.includes(g.id))continue;imported.push(g.id);
@@ -198,7 +212,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -232,11 +246,11 @@ const netLine=g=>"",aside=()=>set.payType==="1099"?"Set aside":"Est. taxes",
  heroTax=g=>{const e=taxEst(g,set);return `Gross <b>${money(e.gross)}</b> · ${aside()} −<b>${money(e.tax)}</b> · Est. take-home <b>${money(e.net)}</b>`},
  DISC='<div class="sub" style="text-align:center;font-size:11px;margin-top:6px">Estimate only, not tax advice</div>';
 // shift row with swipe-left to reveal Edit/Delete; tap the row toggles it too
-function shiftRow(s){return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
- <div class="swf ${s.status=="worked"?"w":"u"}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:1">${money(grossOf(s,set))}</b></div>
- <div class="sub" style="margin-top:6px">${fmtD(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(s.position)} · ${esc(s.mode)} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>
- ${s.confirm?'<div class="flag">⚠ hours estimated – confirm</div>':""}${s.notes?`<div class="sub" style="margin-top:4px">${esc(s.notes)}</div>`:""}
- <div class="row" style="margin-top:10px">${s.status!="worked"?`<button class="pri" data-w="${esc(s.id)}">Mark worked</button>`:`<button data-u="${esc(s.id)}">Undo worked</button>`}</div></div></div>`}
+function shiftRow(s){const note=userNote(s.notes);const tag=s.confirm?'<span class="htag">Est.</span>':"";const act=s.status!="worked"?`<button class="chip pri" data-w="${esc(s.id)}">Worked</button>`:`<button class="chip" data-u="${esc(s.id)}">Undo</button>`;
+ return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
+ <div class="swf ${s.status=="worked"?"w":"u"}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
+ <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(s.position)} · ${esc(s.mode)} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)} ${tag}</div>${act}</div>
+ ${note?`<div class="sub" style="margin-top:2px">${esc(note)}</div>`:""}</div></div>`}
 function bindRows(root){
  root.querySelectorAll(".swr").forEach(w=>{const f=w.querySelector(".swf"),W=160;let x0=0,y0=0,dx=0,drag=false,open=false,lock=null;
   const setX=x=>f.style.transform=`translateX(${x}px)`;
@@ -488,8 +502,7 @@ function render(){
   $("#v-dash").innerHTML=`<div class="card hero"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div><div class="sub" style="font-size:10px;letter-spacing:1px">NEXT PAYDAY · ${fmtD(T.nextPayday)}</div><div class="sub" style="font-size:11px">Shifts ${cov.start.slice(5)}–${cov.end.slice(5)}</div><div class="big">${money(T.nextPay.g)}</div></div><div class="sub" style="font-size:11px;text-align:right">${T.nextPay.n} shift(s) · ${hrs(T.nextPay.h)}<br>worked ${money(T.nextPayWorked.g)}</div></div>
   <div class="hl">${heroTax(T.nextPay.g)}</div><div class="sub" style="font-size:9px;opacity:.7;margin-top:1px">Estimate only, not tax advice</div></div>
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>Upcoming games</h2>${ups.length>6?'<a href="#" id="seeall" class="sub" style="font-size:12px;color:#fff">See all ('+ups.length+') ›</a>':""}</div>${ups.length?ups.slice(0,6).map(ng=>`<div class="card ngc" data-ng="${esc(ng.id)}" style="cursor:pointer"><div class="match"><div class="side">${logo(ng.away,1)}<span>${esc(ng.away||"—")}</span></div><div class="at">@</div><div class="side">${logo(ng.home,1)}<span>${esc(ng.home||"—")}</span></div></div>
-   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(ng.position)} · ${esc(ng.mode)} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}</div></div><div style="text-align:right"><div class="pay" style="font-size:22px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div>
-   ${ng.confirm?'<div class="flag">⚠ hours estimated – confirm</div>':""}</div>`).join(""):'<div class="card sub">No upcoming games</div>'}
+   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(ng.position)} · ${esc(ng.mode)} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}${ng.confirm?' <span class="htag">Est.</span>':""}</div></div><div style="text-align:right"><div class="pay" style="font-size:18px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div></div>`).join(""):'<div class="card sub">No upcoming games</div>'}
   <div class="card stt" id="stt" role="button" tabindex="0" aria-expanded="${statsOpen}"><span style="font-weight:600">Stats <span class="chev">${statsOpen?"⌄":"›"}</span></span><span class="sub">This month <b style="color:#fff">${money(T.month.g)}</b></span></div>
   <div id="stx" style="display:${statsOpen?"block":"none"}"><div class="card sl">
   <div class="srow"><div><div>This period (${T.periodInfo.start.slice(5)}–${T.periodInfo.end.slice(5)})</div><div class="sub">${hrs(T.period.h)} · ${T.period.n} games · pays ${fmtPay(T.periodInfo.payday)}</div></div><b>${money(T.period.g)}</b></div>
@@ -540,7 +553,7 @@ function render(){
   <label>Hours worked (overrides start/end)</label><input type="number" step="0.25" inputmode="decimal" id="f-hours" value="${esc(s.hours)}">
   <label>Status</label><div class="row"><button id="s-u" class="${s.status!="worked"?"on":""}">Upcoming</button><button id="s-w" class="${s.status=="worked"?"on":""}">Worked</button></div>
   <label><input type="checkbox" id="f-conf" style="width:auto;min-height:0" ${s.confirm?"checked":""}> Hours need confirming</label>
-  <label>Notes</label><textarea id="f-notes">${esc(s.notes||"")}</textarea>
+  <label>Notes</label><textarea id="f-notes">${esc(userNote(s.notes)||"")}</textarea>
   <div class="sub" id="f-calc" style="margin-top:8px"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="f-save">Save</button>${editId?'<button class="dng" id="f-del">Delete</button>':""}</div></div>`;
   let mode=s.mode,st=s.status;
