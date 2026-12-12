@@ -194,6 +194,13 @@ test("pay periods and location hours are unchanged", () => {
   const api = sandbox.module.exports;
   const nov5 = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8")).games.find(g => g.id === "nhl-2026-11-05-ANA-EDM");
   assert.strictEqual(api.posFor(nov5.role), "SA-V");
+  assert.strictEqual(api.posFor("Shot Attempts - Visitor"), "SA-V");
+  assert.strictEqual(api.posFor("Shot Attempts - Home"), "SA-H");
+  assert.strictEqual(api.posFor("Central Scorer - Event Analyst"), "EA");
+  const inPerson = api.gameToShift({id:"phi", date:"2026-12-18", time:"19:00", away:"DET", home:"PHI", role:"Shot Attempts - Visitor", remote:false, needsConfirm:true});
+  assert.strictEqual(inPerson.mode, "In-person");
+  assert.strictEqual(inPerson.notes, "");
+  assert.strictEqual(api.hoursOf(inPerson), 5);
   assert.strictEqual(api.gameToShift({id:"x",date:"2026-12-12",time:"15:30",away:"PIT",home:"TBL",role:"Central Scorer - Shot Attempts - Visitor",gameNumber:516,remote:true,needsConfirm:true}).notes, "");
   assert.strictEqual(api.userNote("3:30 PM ET start. Hours estimated – confirm. Central Scorer - Shot Attempts - Visitor (Game #516)"), "");
   assert.strictEqual(api.userNote("8:00 PM start. Hours estimated – confirm"), "");
