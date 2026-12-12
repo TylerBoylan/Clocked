@@ -1,7 +1,23 @@
 {
-  "updated": "2026-12-12T15:18:32.955Z",
-  "updatedET": "Dec 12, 10:18 AM ET",
+  "updated": "2026-12-12T23:30:25.164Z",
+  "updatedET": "Dec 12, 6:30 PM ET",
   "games": [
+    {
+      "gameId": 2026020516,
+      "scheduleId": "nhl-2026-12-12-516",
+      "date": "2026-12-12",
+      "away": "PIT",
+      "home": "TBL",
+      "role": "Central Scorer - Shot Attempts - Visitor",
+      "status": "baseline",
+      "sample": false,
+      "baselineLate": false,
+      "baselineAt": "2026-12-12T23:30:25.155Z",
+      "baselineAtET": "Dec 12, 6:30 PM ET",
+      "counts": null,
+      "headline": "",
+      "message": "Baseline saved Dec 12, 6:30 PM ET. The morning diff is taken around 6–7 AM ET."
+    },
     {
       "gameId": 2026020511,
       "scheduleId": "nhl-2026-12-11-511",
