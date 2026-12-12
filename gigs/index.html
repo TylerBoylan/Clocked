@@ -117,7 +117,7 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 <script>
 /*LOGIC-START*/
 const TEAMS=["ANA","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL","DET","EDM","FLA","LAK","MIN","MTL","NJD","NSH","NYI","NYR","OTT","PHI","PIT","SEA","SJS","STL","TBL","TOR","UTA","VAN","VGK","WPG","WSH"];
-const DEF_SET={rate:29,tax:0,taxMode:"stub",stubRate:14.26,payType:"W2",fedRate:12,fica:true,paRate:3.07,localRate:1,split:15,seasonStart:10,seasonEnd:6,positions:["SAV","EA","Scorer","Spotter","Other"]};
+const DEF_SET={rate:29,tax:0,taxMode:"stub",stubRate:14.26,payType:"W2",fedRate:12,fica:true,paRate:3.07,localRate:1,split:15,seasonStart:10,seasonEnd:6,positions:["SAV","SAH","EA","Scorer","Spotter","Other"]};
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const parseD=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
@@ -168,7 +168,7 @@ function totals(shifts,set,todayStr){
   const worked=shifts.filter(s=>s.status==="worked"),np=nextPayday(todayStr);
   const owedFor=p=>sum(shifts,set,s=>periodFor(s.date,set).payday===p); // includes upcoming planned
   const cur=periodFor(todayStr,set),mon=todayStr.slice(0,7),sr=seasonRange(todayStr,set);
-  const byPos={};for(const s of worked){const k=s.position||"?";byPos[k]=byPos[k]||{h:0,g:0,n:0};byPos[k].h+=hoursOf(s);byPos[k].g+=grossOf(s,set);byPos[k].n++}
+  const byPos={};for(const s of worked){const k=canonPos(s.position)||"?";byPos[k]=byPos[k]||{h:0,g:0,n:0};byPos[k].h+=hoursOf(s);byPos[k].g+=grossOf(s,set);byPos[k].n++}
   return{nextPayday:np,nextPay:owedFor(np),nextPayWorked:sum(worked,set,s=>periodFor(s.date,set).payday===np),
     period:sum(worked,set,s=>periodFor(s.date,set).key===cur.key),periodInfo:cur,
     month:sum(worked,set,s=>s.date.startsWith(mon)),season:sum(worked,set,s=>s.date>=sr.start&&s.date<=sr.end),
@@ -190,7 +190,8 @@ function series(shifts,set,mode){const m={};for(const s of shifts){if(!s.date)co
  m[k]=m[k]||{k,w:0,p:0};if(s.status==="worked")m[k].w+=grossOf(s,set);else m[k].p+=grossOf(s,set)}
  return Object.values(m).sort((a,b)=>a.k.localeCompare(b.k))}
 function nextGame(shifts,todayStr){return shifts.filter(s=>s.status!=="worked"&&s.date>=todayStr).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")))[0]||null}
-function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SA-H":r.includes("visitor")||r.includes("away")?"SA-V":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("sav"))return"SAV";if(r.includes("scor"))return"Scorer";return"Other"}
+function canonPos(p){if(p==="SA-V")return"SAV";if(p==="SA-H")return"SAH";return p==null?"":String(p)}
+function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SAH":r.includes("visitor")||r.includes("away")?"SAV":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("spotter"))return"Spotter";if(r.includes("scor"))return"Scorer";return"Other"}
 // Logged `hours` are kept. estHours was the old flat 3h guess and is not copied, so a blank hours field follows location.
 function gameToShift(g){const mode=g.remote===false?"In-person":"Remote";
  return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,notes:""}}
@@ -212,7 +213,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -225,6 +226,11 @@ if(!shifts){shifts=[
  {id:"s2",date:"2026-11-08",away:"VGK",home:"BUF",position:"EA",mode:"Remote",start:"15:30",end:"",hours:"",status:"upcoming",confirm:true,notes:"3:30 PM start. Hours estimated – confirm"}];}
 // One-time: drop the baked-in 3h guess on shifts that were never given a real end or a confirmed hours value.
 if(!set.legacyHoursCleared){clearLegacyDefaultHours(shifts);set.legacyHoursCleared=true}
+{let posChanged=false;for(const s of shifts){const n=canonPos(s.position);if(n!==s.position){s.position=n;posChanged=true}}
+ const next=[];for(const p of set.positions||[]){const n=canonPos(p);if(n&&!next.includes(n))next.push(n)}
+ if(!next.includes("SAH"))next.splice(Math.min(1,next.length),0,"SAH");
+ if(next.join("\n")!==(set.positions||[]).join("\n")){set.positions=next;posChanged=true}
+ if(posChanged){/* saved with the rest below */}}
 let imported=JSON.parse(localStorage.getItem("gt_imported")||"[]");
 const save=()=>{localStorage.setItem("gt_imported",JSON.stringify(imported));localStorage.setItem("gt_shifts",JSON.stringify(shifts));localStorage.setItem("gt_set",JSON.stringify(set));localStorage.setItem("gt_pays",JSON.stringify(pays))};save();
 const today=()=>window.__TODAY__||ymd(new Date()),net=g=>taxEst(g,set).net;
@@ -249,7 +255,7 @@ const netLine=g=>"",aside=()=>set.payType==="1099"?"Set aside":"Est. taxes",
 function shiftRow(s){const note=userNote(s.notes);const tag=s.confirm?'<span class="htag">Est.</span>':"";const act=s.status!="worked"?`<button class="chip pri" data-w="${esc(s.id)}">Worked</button>`:`<button class="chip" data-u="${esc(s.id)}">Undo</button>`;
  return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
  <div class="swf ${s.status=="worked"?"w":"u"}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
- <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(s.position)} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)} ${tag}</div>${act}</div>
+ <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(canonPos(s.position))} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)} ${tag}</div>${act}</div>
  ${note?`<div class="sub" style="margin-top:2px">${esc(note)}</div>`:""}</div></div>`}
 function bindRows(root){
  root.querySelectorAll(".swr").forEach(w=>{const f=w.querySelector(".swf"),W=160;let x0=0,y0=0,dx=0,drag=false,open=false,lock=null;
@@ -302,7 +308,7 @@ function findAudit(key){
     if(sched)return {scheduleId:sched.id,date:sched.date,away:sched.away,home:sched.home,role:sched.role,status:"pending",sample:false,counts:null,headline:"",gameId:null};
     const s=shifts.find(x=>x.id===id);
     if(!s)return null;
-    return {scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:s.position,status:"pending",sample:false,counts:null,headline:"",gameId:null};
+    return {scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:canonPos(s.position),status:"pending",sample:false,counts:null,headline:"",gameId:null};
   }
   return games.find(g=>String(g.gameId)===String(key))||null;
 }
@@ -498,11 +504,11 @@ function render(){
  const T=totals(shifts,set,today()),Y=ytd(shifts,set,today());
  if(view=="dash"){
   const ng=nextGame(shifts,today()),tdy=today(),ups=shifts.filter(s=>s.status!=="worked"&&s.date>=tdy).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||""))),cov=spanForPayday(T.nextPayday,set);
-  const pos=Object.entries(T.byPos).map(([k,v])=>`<div class="row" style="padding:6px 0"><span>${esc(k)}</span><span class="sub">${v.n} · ${hrs(v.h)}</span><span style="text-align:right">${money(v.g)}</span></div>`).join("")||'<div class="sub">No worked shifts yet</div>';
+  const pos=Object.entries(T.byPos).map(([k,v])=>`<div class="row" style="padding:6px 0"><span>${esc(canonPos(k))}</span><span class="sub">${v.n} · ${hrs(v.h)}</span><span style="text-align:right">${money(v.g)}</span></div>`).join("")||'<div class="sub">No worked shifts yet</div>';
   $("#v-dash").innerHTML=`<div class="card hero"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div><div class="sub" style="font-size:10px;letter-spacing:1px">NEXT PAYDAY · ${fmtD(T.nextPayday)}</div><div class="sub" style="font-size:11px">Shifts ${cov.start.slice(5)}–${cov.end.slice(5)}</div><div class="big">${money(T.nextPay.g)}</div></div><div class="sub" style="font-size:11px;text-align:right">${T.nextPay.n} shift(s) · ${hrs(T.nextPay.h)}<br>worked ${money(T.nextPayWorked.g)}</div></div>
   <div class="hl">${heroTax(T.nextPay.g)}</div><div class="sub" style="font-size:9px;opacity:.7;margin-top:1px">Estimate only, not tax advice</div></div>
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>Upcoming games</h2>${ups.length>6?'<a href="#" id="seeall" class="sub" style="font-size:12px;color:#fff">See all ('+ups.length+') ›</a>':""}</div>${ups.length?ups.slice(0,6).map(ng=>`<div class="card ngc" data-ng="${esc(ng.id)}" style="cursor:pointer"><div class="match"><div class="side">${logo(ng.away,1)}<span>${esc(ng.away||"—")}</span></div><div class="at">@</div><div class="side">${logo(ng.home,1)}<span>${esc(ng.home||"—")}</span></div></div>
-   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(ng.position)} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}${ng.confirm?' <span class="htag">Est.</span>':""}</div></div><div style="text-align:right"><div class="pay" style="font-size:18px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div></div>`).join(""):'<div class="card sub">No upcoming games</div>'}
+   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(canonPos(ng.position))} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}${ng.confirm?' <span class="htag">Est.</span>':""}</div></div><div style="text-align:right"><div class="pay" style="font-size:18px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div></div>`).join(""):'<div class="card sub">No upcoming games</div>'}
   <div class="card stt" id="stt" role="button" tabindex="0" aria-expanded="${statsOpen}"><span style="font-weight:600">Stats <span class="chev">${statsOpen?"⌄":"›"}</span></span><span class="sub">This month <b style="color:#fff">${money(T.month.g)}</b></span></div>
   <div id="stx" style="display:${statsOpen?"block":"none"}"><div class="card sl">
   <div class="srow"><div><div>This period (${T.periodInfo.start.slice(5)}–${T.periodInfo.end.slice(5)})</div><div class="sub">${hrs(T.period.h)} · ${T.period.n} games · pays ${fmtPay(T.periodInfo.payday)}</div></div><b>${money(T.period.g)}</b></div>
@@ -547,7 +553,7 @@ function render(){
   $("#v-form").innerHTML=`<h2>${editId?"Edit":"Log"} shift</h2><div class="card">
   <label>Date</label><input type="date" id="f-date" value="${esc(s.date)}">
   <div class="row"><div><label>Away</label><select id="f-away"><option value="">—</option>${opt(TEAMS,s.away)}</select></div><b style="flex:0;padding-top:24px">@</b><div><label>Home</label><select id="f-home"><option value="">—</option>${opt(TEAMS,s.home)}</select></div></div>
-  <label>Position</label><select id="f-pos">${opt(set.positions,s.position)}</select>
+  <label>Position</label><select id="f-pos">${opt([...new Set(set.positions.map(canonPos))],canonPos(s.position))}</select>
   <label>Location</label><div class="row"><button id="m-r" class="${s.mode=="Remote"?"on":""}">Remote</button><button id="m-i" class="${s.mode!="Remote"?"on":""}">In-person</button></div>
   <div class="row"><div><label>Start</label><input type="time" id="f-start" value="${esc(s.start)}"></div><div><label>End</label><input type="time" id="f-end" value="${esc(s.end)}"></div></div>
   <label>Hours worked (overrides start/end)</label><input type="number" step="0.25" inputmode="decimal" id="f-hours" value="${esc(s.hours)}">

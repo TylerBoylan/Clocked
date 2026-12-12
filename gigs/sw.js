@@ -1,7 +1,7 @@
 /* Clocked service worker.
    gigs/ had no worker of its own. budget/sw.js (stacked-v*) only controls /budget/.
    Bump CACHE when the shell should replace what an installed phone is holding. */
-const CACHE = "clocked-v4";
+const CACHE = "clocked-v5";
 const SHELL = ["./index.html", "./audit.js", "./calls-speech.js", "./schedule.json"];
 
 self.addEventListener("install", event => {

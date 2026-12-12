@@ -50,6 +50,17 @@ test("synonyms and leftovers", () => {
   eq("hello there", { period: "", time: "", type: "", call: "", note: "hello there" });
   eq("", { period: "", time: "", type: "", call: "", note: "" });
 });
+test("role abbreviations normalize to SAV and SAH", () => {
+  eq("SA-V", { note: "SAV" });
+  eq("SAV", { note: "SAV" });
+  eq("S A V", { note: "SAV" });
+  eq("shot attempts visitor", { note: "SAV" });
+  eq("SA-H", { note: "SAH" });
+  eq("shot attempts home", { note: "SAH" });
+  eq("11:06 SA-V hooking red X", { period: "", time: "11:06", type: "penalty", call: "x", note: "hooking SAV" });
+  assert.strictEqual(parseCallTranscript("shot attempts visitor").position, "SAV");
+  assert.strictEqual(parseCallTranscript("SA-H").position, "SAH");
+});
 test("note can lead, fields still parse", () => {
   eq("note tipped in front, third 0:45 goal fifty fifty yes", { period: "3", time: "00:45", type: "goal", call: "yes", note: "tipped in front" });
 });

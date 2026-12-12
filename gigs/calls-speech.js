@@ -10,6 +10,10 @@
     ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
     eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50
   };
+  const ROLES = [
+    [/\bshot\s+attempts?\s+home\b|\bsa\s+h\b|\bs\s+a\s+h\b|\bsah\b/, "SAH"],
+    [/\bshot\s+attempts?\s+(?:visitor|away)\b|\bsa\s+v\b|\bs\s+a\s+v\b|\bsav\b/, "SAV"]
+  ];
   const CALLS = [
     [/\b50\s+50\s+yes\b/, "yes"],
     [/\b50\s+50\s+no\b/, "no"],
@@ -130,7 +134,9 @@
 
   function parseCallTranscript(raw) {
     let text = spellTimes(normalize(raw));
-    const found = { period: null, time: null, type: null, call: null, note: "", infraction: "" };
+    const found = { period: null, time: null, type: null, call: null, position: null, note: "", infraction: "" };
+    const role = take(text, ROLES);
+    if (role) { found.position = role.value; text = role.rest; }
     const call = take(text, CALLS);
     if (call) { found.call = call.value; text = call.rest; }
     const period = take(text, PERIODS);
@@ -148,6 +154,7 @@
     let note = tidy(text);
     if (!note && found.infraction) note = found.infraction;
     else if (note && found.infraction && note.indexOf(found.infraction) < 0) note = tidy(found.infraction + " " + note);
+    if (found.position && (!note || note.indexOf(found.position) < 0)) note = tidy((note ? note + " " : "") + found.position);
     found.note = note;
     delete found.infraction;
     return found;
