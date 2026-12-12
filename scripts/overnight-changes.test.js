@@ -24,9 +24,7 @@ test("the overnight list uses the workflow role patterns", () => {
   assert.strictEqual(Audit.roleTracked(analyst.role, patterns), true);
   const rows = Audit.overnightScheduleGames([spotter, other, shot, analyst], patterns, "2026-12-11", 2, 1);
   assert.deepStrictEqual(rows.map(g => g.id), [shot.id, analyst.id]);
-  const savOnSchedule = schedule.games.filter(g => /spotter|sav/i.test(g.role));
-  assert.ok(savOnSchedule.length >= 1);
-  savOnSchedule.forEach(g => assert.strictEqual(Audit.roleTracked(g.role, patterns), false, g.role));
+  assert.strictEqual(Audit.roleTracked("Spotter & Video (SAV)", patterns), false);
 });
 
 test("the sample game stays out of the list unless asked for", () => {
@@ -41,9 +39,10 @@ test("the sample game stays out of the list unless asked for", () => {
 test("tracked roles include scoring and skip spotter", () => {
   const patterns = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/audits/config.json"), "utf8")).trackedRolePatterns;
   const schedule = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8"));
-  const sav = schedule.games.filter(g => /spotter|sav/i.test(g.role));
-  assert.ok(sav.length >= 1);
-  sav.forEach(g => assert.strictEqual(Audit.roleTracked(g.role, patterns), false, g.role));
+  const nov5 = schedule.games.find(g => g.id === "nhl-2026-11-05-ANA-EDM");
+  assert.strictEqual(nov5.role, "Central Scorer - Shot Attempts - Visitor");
+  assert.strictEqual(Audit.roleTracked(nov5.role, patterns), true);
+  assert.strictEqual(Audit.roleTracked("Spotter & Video (SAV)", patterns), false);
   const tracked = schedule.games.filter(g => Audit.roleTracked(g.role, patterns));
   assert.ok(tracked.length >= 10);
   tracked.forEach(g => assert.ok(!/spotter|\(SAV\)/i.test(g.role), g.role));
@@ -193,6 +192,8 @@ test("pay periods and location hours are unchanged", () => {
   sandbox.exports = sandbox.module.exports;
   vm.runInNewContext(m[1], sandbox);
   const api = sandbox.module.exports;
+  const nov5 = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8")).games.find(g => g.id === "nhl-2026-11-05-ANA-EDM");
+  assert.strictEqual(api.posFor(nov5.role), "SA-V");
   assert.strictEqual(api.defaultHours("Remote"), 4);
   assert.strictEqual(api.defaultHours("In-person"), 5);
   assert.strictEqual(api.hoursOf({ hours: "", start: "19:00", end: "", mode: "Remote" }), 4);
