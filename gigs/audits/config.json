@@ -1,0 +1,6 @@
+{
+  "comment": "Overnight snapshots run only for schedule.json games whose role contains one of these phrases (case-insensitive). Event Analyst, Central Scorer, and Shot Attempts are included. Spotter & Video is not; add \"spotter\" or \"sav\" here to include it. The Clocked page uses the same list's positions: EA, SA, SA-H, SA-V, Scorer.",
+  "trackedRolePatterns": ["event analyst", "central scorer", "shot attempts", "scorer"],
+  "finalStates": ["OFF", "FINAL", "OFFICIAL"],
+  "lookbackDays": 2
+}

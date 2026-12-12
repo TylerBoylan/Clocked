@@ -1,0 +1,529 @@
+// Overnight play-by-play diff. Shared by the Clocked page and scripts/overnight-changes.js.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.Audit = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  // Substring match against schedule.json `role`. Spotter & Video is left out.
+  const DEFAULT_ROLE_PATTERNS = ["event analyst", "central scorer", "shot attempts", "scorer"];
+  // Positions Clocked derives from those roles (see posFor in gigs/index.html).
+  const TRACKED_POSITIONS = ["EA", "SA", "SA-H", "SA-V", "Scorer"];
+  const FINAL_STATES = ["OFF", "FINAL", "OFFICIAL"];
+  const SKIP_TYPES = new Set(["period-start", "period-end", "game-end"]);
+  const CALL_TOLERANCE_SEC = 15;
+  const TYPE_LABEL = {
+    goal: "Goal",
+    penalty: "Penalty",
+    "delayed-penalty": "Delayed penalty",
+    "shot-on-goal": "Shot on goal",
+    "missed-shot": "Missed shot",
+    "blocked-shot": "Blocked shot",
+    hit: "Hit",
+    faceoff: "Faceoff",
+    giveaway: "Giveaway",
+    takeaway: "Takeaway",
+    stoppage: "Stoppage"
+  };
+  const TYPE_RANK = {
+    goal: 80, penalty: 70, "delayed-penalty": 60,
+    "shot-on-goal": 40, "missed-shot": 36, "blocked-shot": 36,
+    hit: 15, takeaway: 12, giveaway: 12, faceoff: 8, stoppage: 2
+  };
+  const PLAYER_KEYS = [
+    ["scoringPlayerId", "scorer"],
+    ["assist1PlayerId", "assist"],
+    ["assist2PlayerId", "assist"],
+    ["shootingPlayerId", "shooter"],
+    ["goalieInNetId", "goalie"],
+    ["committedByPlayerId", "took"],
+    ["drawnByPlayerId", "drawn"],
+    ["hittingPlayerId", "hitter"],
+    ["hitteePlayerId", "hittee"],
+    ["winningPlayerId", "won"],
+    ["losingPlayerId", "lost"],
+    ["blockingPlayerId", "blocked"],
+    ["playerId", "player"]
+  ];
+  const PRIMARY_ROLES = ["scorer", "shooter", "took", "hitter", "player", "won", "blocked"];
+
+  function roleTracked(role, patterns) {
+    const r = String(role || "").toLowerCase();
+    if (!r) return false;
+    return (patterns || DEFAULT_ROLE_PATTERNS).some(p => r.includes(String(p).toLowerCase()));
+  }
+  function positionTracked(position) {
+    return TRACKED_POSITIONS.indexOf(position) >= 0;
+  }
+  function isFinalState(state) {
+    return FINAL_STATES.indexOf(String(state || "").toUpperCase()) >= 0;
+  }
+  function nhlGameId(gameNumber, date) {
+    if (gameNumber == null || gameNumber === "") return null;
+    const s = String(gameNumber).trim();
+    if (/^20\d{8}$/.test(s)) return Number(s);
+    if (!/^\d{1,4}$/.test(s) || !date) return null;
+    const parts = String(date).split("-").map(Number);
+    const season = parts[1] >= 7 ? parts[0] : parts[0] - 1;
+    return Number(String(season) + "02" + s.padStart(4, "0"));
+  }
+  function addDays(ymd, n) {
+    const [y, m, d] = String(ymd).split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + n));
+    return dt.toISOString().slice(0, 10);
+  }
+  function etParts(date) {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+    const bag = {};
+    fmt.formatToParts(date || new Date()).forEach(p => { if (p.type !== "literal") bag[p.type] = p.value; });
+    let hour = +bag.hour;
+    if (hour === 24) hour = 0;
+    return { date: bag.year + "-" + bag.month + "-" + bag.day, hour: hour, minute: +bag.minute };
+  }
+  function formatET(isoOrDate) {
+    const date = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+    if (isNaN(date.getTime())) return "";
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      month: "short", day: "numeric",
+      hour: "numeric", minute: "2-digit"
+    });
+    return fmt.format(date) + " ET";
+  }
+  // Game night lasts until 6:00 AM ET the next calendar day. That 6:00 run is the morning snapshot.
+  function phaseFor(gameDate, now) {
+    const next = addDays(gameDate, 1);
+    if (now.date < next) return "night";
+    if (now.date === next && now.hour < 6) return "night";
+    if (now.date === next) return "morning";
+    return "late";
+  }
+  function decideAction(opts) {
+    const mode = opts.mode || "auto";
+    const final = !!opts.final;
+    const hasBaseline = !!opts.hasBaseline;
+    const hasMorning = !!opts.hasMorning;
+    const morningSample = !!opts.morningSample;
+    const baselineLate = !!opts.baselineLate;
+    if (mode === "sample") return { action: "sample", reason: "sample requested" };
+    if (mode === "baseline") {
+      if (!final && !opts.force) return { action: "wait", reason: "game is not final" };
+      if (hasBaseline && !opts.force) return { action: "done", reason: "baseline already saved" };
+      return { action: "baseline", reason: opts.force ? "forced baseline" : "manual baseline" };
+    }
+    if (mode === "morning") {
+      if (!hasBaseline) return { action: "missed-baseline", reason: "no baseline to compare" };
+      if (hasMorning && !morningSample && !opts.force) return { action: "done", reason: "morning already saved" };
+      return { action: "morning", reason: "manual morning" };
+    }
+    const phase = phaseFor(opts.gameDate, opts.now);
+    if (!final) return { action: "wait", reason: "game is not final", phase: phase };
+    if (phase === "night") {
+      if (!hasBaseline) return { action: "baseline", reason: "game is final on game night", phase: phase };
+      return { action: "done", reason: "baseline saved; morning snapshot is at 6:00 AM ET", phase: phase };
+    }
+    if (!hasBaseline) return { action: "missed-baseline", reason: "final but no game-night baseline", phase: phase };
+    if (baselineLate) return { action: "done", reason: "baseline was captured after 6:00 AM ET, so it is not a pre-review snapshot", phase: phase };
+    if (!hasMorning || morningSample) {
+      return { action: "morning", reason: morningSample ? "replacing sample morning snapshot" : "morning snapshot", phase: phase };
+    }
+    return { action: "done", reason: "morning snapshot already saved", phase: phase };
+  }
+
+  function labelize(s) {
+    const small = { and: 1, of: 1, the: 1, a: 1 };
+    return String(s || "").split("-").filter(Boolean).map((w, i) => {
+      if (i && small[w]) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    }).join(" ");
+  }
+  function typeLabel(type) {
+    return TYPE_LABEL[type] || labelize(type) || "Event";
+  }
+  function periodLabel(period, periodType) {
+    const t = String(periodType || "").toUpperCase();
+    if (t === "OT") return "OT";
+    if (t === "SO") return "SO";
+    return "P" + period;
+  }
+  function periodKey(period, periodType) {
+    const raw = String(period == null ? "" : period).trim().toUpperCase();
+    const t = String(periodType || "").toUpperCase();
+    if (raw === "OT" || raw === "P4" || t === "OT" || raw === "4") return "OT";
+    if (raw === "SO" || t === "SO" || raw === "5") return "SO";
+    if (raw === "P1" || raw === "1") return "1";
+    if (raw === "P2" || raw === "2") return "2";
+    if (raw === "P3" || raw === "3") return "3";
+    return raw.replace(/^P/, "") || t;
+  }
+  function clockSeconds(t) {
+    const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    return (+m[1]) * 60 + (+m[2]);
+  }
+  function strengthLabel(code) {
+    const s = String(code || "");
+    if (s.length < 4) return null;
+    const away = +s.charAt(s.length - 3);
+    const home = +s.charAt(s.length - 2);
+    if (!away || !home) return null;
+    return away + " on " + home;
+  }
+  function playerName(p) {
+    if (!p) return "";
+    const num = p.number != null && p.number !== "" ? "#" + p.number + " " : "";
+    return num + (p.name || "Player");
+  }
+  function who(p) {
+    if (!p) return "";
+    return playerName(p) + (p.team ? " (" + p.team + ")" : "");
+  }
+  function primaryPlayer(ev) {
+    return (ev.players || []).filter(p => PRIMARY_ROLES.indexOf(p.role) >= 0)[0] || null;
+  }
+  function playersByRole(ev, role) {
+    return (ev.players || []).filter(p => p.role === role);
+  }
+  function rosterIndex(roster, teamById) {
+    const map = new Map();
+    (roster || []).forEach(r => {
+      const last = r.lastName && (r.lastName.default || r.lastName);
+      map.set(r.playerId, {
+        id: r.playerId,
+        name: typeof last === "string" ? last : "Player",
+        number: r.sweaterNumber,
+        team: (teamById && teamById[r.teamId]) || null
+      });
+    });
+    return map;
+  }
+  function teamIndex(pbp) {
+    const out = {};
+    ["awayTeam", "homeTeam"].forEach(k => {
+      const t = pbp && pbp[k];
+      if (t && t.id != null) out[t.id] = t.abbrev;
+    });
+    return out;
+  }
+  function lookupPlayer(id, roster, teamHint) {
+    if (id == null) return null;
+    const known = roster.get(id);
+    if (known) return Object.assign({ role: null }, known);
+    return { id: id, name: "Player " + id, number: null, team: teamHint || null, role: null };
+  }
+  function normalizePlay(play, roster, teamById) {
+    if (!play || SKIP_TYPES.has(play.typeDescKey)) return null;
+    const det = play.details || {};
+    const pd = play.periodDescriptor || {};
+    const team = det.eventOwnerTeamId != null ? (teamById[det.eventOwnerTeamId] || null) : null;
+    const players = [];
+    PLAYER_KEYS.forEach(([key, role]) => {
+      if (det[key] == null) return;
+      const p = lookupPlayer(det[key], roster, team);
+      p.role = role;
+      players.push(p);
+    });
+    const hasXY = det.xCoord != null || det.yCoord != null;
+    return {
+      eventId: play.eventId == null ? null : play.eventId,
+      period: pd.number,
+      periodType: pd.periodType || "REG",
+      time: play.timeInPeriod || "",
+      type: play.typeDescKey || "",
+      team: team,
+      players: players,
+      shotType: det.shotType || null,
+      coords: hasXY ? { x: det.xCoord == null ? null : det.xCoord, y: det.yCoord == null ? null : det.yCoord } : null,
+      zone: det.zoneCode || null,
+      reason: det.reason || det.secondaryReason || null,
+      penalty: play.typeDescKey === "penalty" ? {
+        desc: det.descKey || null,
+        duration: det.duration == null ? null : det.duration,
+        severity: det.typeCode || null
+      } : null,
+      strength: strengthLabel(play.situationCode)
+    };
+  }
+  function normalizeGame(pbp) {
+    const teams = teamIndex(pbp);
+    const roster = rosterIndex(pbp.rosterSpots, teams);
+    const events = [];
+    (pbp.plays || []).forEach(play => {
+      const ev = normalizePlay(play, roster, teams);
+      if (ev) events.push(ev);
+    });
+    events.sort((a, b) => (a.period - b.period) || String(a.time).localeCompare(String(b.time)) || ((a.eventId || 0) - (b.eventId || 0)));
+    return {
+      gameId: pbp.id,
+      date: pbp.gameDate,
+      away: pbp.awayTeam && pbp.awayTeam.abbrev,
+      home: pbp.homeTeam && pbp.homeTeam.abbrev,
+      gameState: pbp.gameState,
+      events: events
+    };
+  }
+
+  function sig(ev) {
+    const p = primaryPlayer(ev);
+    return [ev.period, ev.periodType, ev.time, ev.type, p ? p.id : ""].join("|");
+  }
+  function loose(ev) {
+    const p = primaryPlayer(ev);
+    return [ev.period, ev.periodType, ev.time, p ? p.id : ""].join("|");
+  }
+  function pairPass(before, after, usedB, usedA, keyFn) {
+    const mb = new Map();
+    const ma = new Map();
+    function add(map, list, used, i) {
+      if (used.has(i)) return;
+      const k = keyFn(list[i]);
+      if (k == null || k === "") return;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(i);
+    }
+    before.forEach((_, i) => add(mb, before, usedB, i));
+    after.forEach((_, i) => add(ma, after, usedA, i));
+    const pairs = [];
+    mb.forEach((ib, k) => {
+      const ia = ma.get(k);
+      if (ib.length === 1 && ia && ia.length === 1) {
+        pairs.push([ib[0], ia[0]]);
+        usedB.add(ib[0]);
+        usedA.add(ia[0]);
+      }
+    });
+    return pairs;
+  }
+  function sameCoords(a, b) {
+    if (!a && !b) return true;
+    if (!a || !b) return false;
+    return a.x === b.x && a.y === b.y;
+  }
+  function coordText(c) {
+    if (!c || (c.x == null && c.y == null)) return "none";
+    return "(" + (c.x == null ? "?" : c.x) + ", " + (c.y == null ? "?" : c.y) + ")";
+  }
+  function penaltyText(ev) {
+    if (!ev || !ev.penalty) return null;
+    const bits = [labelize(ev.penalty.desc) || "Penalty"];
+    if (ev.penalty.duration != null) bits.push(ev.penalty.duration + " min");
+    if (ev.penalty.severity) bits.push(ev.penalty.severity);
+    return bits.join(" · ");
+  }
+  function eventText(ev) {
+    if (!ev) return "";
+    const bits = [typeLabel(ev.type)];
+    const pen = penaltyText(ev);
+    if (pen) bits.push(pen);
+    const p = primaryPlayer(ev);
+    if (p) bits.push(who(p));
+    if (ev.shotType) bits.push(labelize(ev.shotType));
+    if (ev.reason && ev.type !== "penalty") bits.push(labelize(ev.reason));
+    return bits.join(" · ");
+  }
+  function compareEvents(b, a) {
+    const fields = [];
+    function push(field, label, before, after) {
+      if (before === after) return;
+      if ((before == null || before === "") && (after == null || after === "")) return;
+      fields.push({ field: field, label: label, before: before == null ? "" : String(before), after: after == null ? "" : String(after) });
+    }
+    push("type", "Type", typeLabel(b.type), typeLabel(a.type));
+    push("time", "Time", b.time, a.time);
+    if (b.period !== a.period || b.periodType !== a.periodType) {
+      push("period", "Period", periodLabel(b.period, b.periodType), periodLabel(a.period, a.periodType));
+    }
+    push("team", "Team", b.team || "", a.team || "");
+    push("shotType", "Shot type", b.shotType ? labelize(b.shotType) : "", a.shotType ? labelize(a.shotType) : "");
+    if (!sameCoords(b.coords, a.coords)) push("coords", "Coordinates", coordText(b.coords), coordText(a.coords));
+    push("zone", "Zone", b.zone || "", a.zone || "");
+    push("reason", "Reason", b.reason ? labelize(b.reason) : "", a.reason ? labelize(a.reason) : "");
+    push("penalty", "Penalty", penaltyText(b) || "", penaltyText(a) || "");
+    push("strength", "Strength", b.strength || "", a.strength || "");
+    const roles = ["scorer", "shooter", "took", "drawn", "hitter", "hittee", "player", "won", "lost", "blocked", "goalie", "assist"];
+    roles.forEach(role => {
+      const bb = playersByRole(b, role).map(who).join(", ");
+      const aa = playersByRole(a, role).map(who).join(", ");
+      const label = role === "took" ? "Taken by" : role.charAt(0).toUpperCase() + role.slice(1);
+      push("player:" + role, label, bb, aa);
+    });
+    return fields;
+  }
+  function typeRank(type) {
+    return TYPE_RANK[type] || 10;
+  }
+  function importanceOf(kind, ev, fields, other) {
+    let score = kind === "removed" ? 300 : kind === "added" ? 250 : 100;
+    score += Math.max(typeRank(ev && ev.type), typeRank(other && other.type));
+    (fields || []).forEach(f => {
+      if (f.field === "type") score += 50;
+      else if (f.field.indexOf("player:") === 0) score += 18;
+      else if (f.field === "time" || f.field === "period") score += 22;
+      else if (f.field === "shotType" || f.field === "penalty") score += 14;
+      else if (f.field === "coords" || f.field === "zone") score += 8;
+    });
+    return score;
+  }
+  function changeTitle(kind, ev, fields) {
+    if (kind === "removed") {
+      const pen = ev.penalty && labelize(ev.penalty.desc);
+      return "Removed · " + typeLabel(ev.type) + (pen ? " · " + pen : "");
+    }
+    if (kind === "added") return "Added · " + typeLabel(ev.type);
+    const typeField = (fields || []).filter(f => f.field === "type")[0];
+    if (typeField) return "Type changed · " + typeField.before + " → " + typeField.after;
+    const labels = [];
+    (fields || []).forEach(f => { if (labels.indexOf(f.label) < 0) labels.push(f.label); });
+    return "Changed · " + (labels.slice(0, 3).join(", ") || typeLabel(ev.type));
+  }
+  function changeDetail(ev) {
+    const bits = [periodLabel(ev.period, ev.periodType) + " " + ev.time];
+    const p = primaryPlayer(ev);
+    if (p) bits.push(who(p));
+    const assists = playersByRole(ev, "assist").map(playerName);
+    if (assists.length) bits.push("from " + assists.join(", "));
+    if (ev.shotType) bits.push(labelize(ev.shotType));
+    if (ev.coords) bits.push(coordText(ev.coords));
+    if (ev.strength) bits.push(ev.strength);
+    return bits.join(" · ");
+  }
+  function toChange(kind, ev, other, fields) {
+    const shown = kind === "added" ? ev : ev;
+    return {
+      kind: kind,
+      importance: importanceOf(kind, kind === "added" ? other || ev : ev, fields, other),
+      eventId: (ev && ev.eventId != null ? ev.eventId : other && other.eventId),
+      period: shown.period,
+      periodType: shown.periodType,
+      periodLabel: periodLabel(shown.period, shown.periodType),
+      time: shown.time,
+      type: shown.type,
+      title: changeTitle(kind, kind === "changed" ? (other || ev) : shown, fields),
+      detail: changeDetail(shown),
+      fields: fields || [],
+      before: kind === "added" ? null : ev,
+      after: kind === "removed" ? null : (kind === "changed" ? other : ev)
+    };
+  }
+  function diffEvents(before, after) {
+    const b = before || [];
+    const a = after || [];
+    const usedB = new Set();
+    const usedA = new Set();
+    const pairs = [];
+    function take(pass) { pass.forEach(p => pairs.push(p)); }
+    take(pairPass(b, a, usedB, usedA, ev => ev.eventId != null ? "id:" + ev.eventId : null));
+    take(pairPass(b, a, usedB, usedA, sig));
+    take(pairPass(b, a, usedB, usedA, loose));
+    const changes = [];
+    pairs.forEach(([i, j]) => {
+      const fields = compareEvents(b[i], a[j]);
+      if (!fields.length) return;
+      const ch = toChange("changed", b[i], a[j], fields);
+      ch.period = b[i].period;
+      ch.periodType = b[i].periodType;
+      ch.periodLabel = periodLabel(b[i].period, b[i].periodType);
+      ch.time = b[i].time === a[j].time ? b[i].time : b[i].time;
+      ch.type = a[j].type;
+      ch.detail = changeDetail(a[j]);
+      if (b[i].time !== a[j].time) ch.detail = periodLabel(b[i].period, b[i].periodType) + " " + b[i].time + " → " + a[j].time + " · " + changeDetail(a[j]).split(" · ").slice(1).join(" · ");
+      changes.push(ch);
+    });
+    b.forEach((ev, i) => { if (!usedB.has(i)) changes.push(toChange("removed", ev, null, [{ field: "event", label: "Event", before: eventText(ev), after: "" }])); });
+    a.forEach((ev, i) => { if (!usedA.has(i)) changes.push(toChange("added", ev, null, [{ field: "event", label: "Event", before: "", after: eventText(ev) }])); });
+    changes.sort((x, y) => y.importance - x.importance || (x.period - y.period) || String(x.time).localeCompare(String(y.time)));
+    return changes;
+  }
+  function countChanges(changes) {
+    const counts = { added: 0, removed: 0, changed: 0 };
+    (changes || []).forEach(c => { if (counts[c.kind] != null) counts[c.kind]++; });
+    return counts;
+  }
+  function headline(changes) {
+    return (changes || []).slice(0, 2).map(c => c.title).join(" · ");
+  }
+  function matchCalls(change, calls, toleranceSec) {
+    const tol = toleranceSec == null ? CALL_TOLERANCE_SEC : toleranceSec;
+    const keys = {};
+    keys[periodKey(change.period, change.periodType)] = 1;
+    if (change.periodLabel) keys[periodKey(change.periodLabel)] = 1;
+    const times = [];
+    [change.time, change.before && change.before.time, change.after && change.after.time].forEach(t => {
+      const s = clockSeconds(t);
+      if (s != null) times.push(s);
+    });
+    const types = {};
+    [change.type, change.before && change.before.type, change.after && change.after.type].forEach(t => { if (t) types[t] = 1; });
+    return (calls || []).filter(c => {
+      if (!keys[periodKey(c.period)]) return false;
+      const cs = clockSeconds(c.time);
+      if (cs == null || !times.length || !times.some(t => Math.abs(t - cs) <= tol)) return false;
+      if (c.type && !types[c.type]) return false;
+      return true;
+    });
+  }
+  function viewRank(change, calls) {
+    const hits = matchCalls(change, calls);
+    let boost = 0;
+    if (hits.some(c => c.call === "x")) boost = 1000;
+    else if (hits.some(c => c.call === "yes" || c.call === "no")) boost = 800;
+    else if (hits.length) boost = 400;
+    return (change.importance || 0) + boost;
+  }
+  function clone(o) {
+    return JSON.parse(JSON.stringify(o));
+  }
+  // A labeled sample morning feed: one real event dropped, one type flip, one shot edit, one added event.
+  function buildSampleEvents(events) {
+    const out = (events || []).map(clone);
+    const removeAt = (() => {
+      const pen = out.findIndex(e => e.type === "penalty");
+      if (pen >= 0) return pen;
+      return out.findIndex(e => e.type === "hit");
+    })();
+    if (removeAt >= 0) out.splice(removeAt, 1);
+    const shots = out.filter(e => e.type === "shot-on-goal");
+    if (shots[0]) {
+      shots[0].type = "missed-shot";
+      shots[0].shotType = shots[0].shotType === "wrist" ? "snap" : "wrist";
+    }
+    if (shots[1]) {
+      if (shots[1].coords) shots[1].coords = { x: (shots[1].coords.x || 0) + 12, y: (shots[1].coords.y || 0) - 6 };
+      shots[1].shotType = "slap";
+    }
+    const donor = shots[0] || out[0] || {};
+    const team = donor.team || (out.find(e => e.team) || {}).team || null;
+    out.push({
+      eventId: 990001,
+      period: 2,
+      periodType: "REG",
+      time: "08:41",
+      type: "shot-on-goal",
+      team: team,
+      players: (donor.players || []).filter(p => p.role === "shooter" || p.role === "scorer" || p.role === "goalie").map(p => {
+        const c = clone(p);
+        if (c.role === "scorer") c.role = "shooter";
+        return c;
+      }),
+      shotType: "wrist",
+      coords: { x: 72, y: -8 },
+      zone: "O",
+      reason: null,
+      penalty: null,
+      strength: "5 on 5"
+    });
+    return out;
+  }
+
+  return {
+    DEFAULT_ROLE_PATTERNS, TRACKED_POSITIONS, FINAL_STATES, CALL_TOLERANCE_SEC,
+    roleTracked, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
+    typeLabel, periodLabel, periodKey, clockSeconds, labelize,
+    normalizePlay, normalizeGame, rosterIndex, teamIndex,
+    diffEvents, countChanges, headline, compareEvents, matchCalls, viewRank, buildSampleEvents,
+    eventText, primaryPlayer
+  };
+});
