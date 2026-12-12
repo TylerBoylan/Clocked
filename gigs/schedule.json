@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-22T22:18:57-05:00",
+ "updated": "2026-12-11T23:12:00-05:00",
  "games": [
   {
    "id": "nhl-2026-11-01-230",
@@ -207,8 +207,20 @@
    "home": "PHI",
    "role": "Event Analyst",
    "gameNumber": 547,
-   "remote": true,
-   "estHours": 4,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2026-12-18-562",
+   "date": "2026-12-18",
+   "time": "19:00",
+   "away": "DET",
+   "home": "PHI",
+   "role": "Shot Attempts - Visitor",
+   "gameNumber": 562,
+   "remote": false,
+   "estHours": 5,
    "needsConfirm": true
   },
   {
@@ -221,6 +233,162 @@
    "gameNumber": 569,
    "remote": true,
    "estHours": 4,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2026-12-20-582",
+   "date": "2026-12-20",
+   "time": "19:00",
+   "away": "NYR",
+   "home": "NYI",
+   "role": "Central Scorer - Event Analyst",
+   "gameNumber": 582,
+   "remote": true,
+   "estHours": 4,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2026-12-21-587",
+   "date": "2026-12-21",
+   "time": "19:00",
+   "away": "CBJ",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 587,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2026-12-26-601",
+   "date": "2026-12-26",
+   "time": "18:00",
+   "away": "TBL",
+   "home": "FLA",
+   "role": "Central Scorer - Shot Attempts - Visitor",
+   "gameNumber": 601,
+   "remote": true,
+   "estHours": 4,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2026-12-28-620",
+   "date": "2026-12-28",
+   "time": "19:00",
+   "away": "DET",
+   "home": "BUF",
+   "role": "Central Scorer - Shot Attempts - Visitor",
+   "gameNumber": 620,
+   "remote": true,
+   "estHours": 4,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-01-07-697",
+   "date": "2027-01-07",
+   "time": "19:00",
+   "away": "TOR",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 697,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-01-10-722",
+   "date": "2027-01-10",
+   "time": "19:30",
+   "away": "CHI",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 722,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-01-16-764",
+   "date": "2027-01-16",
+   "time": "19:00",
+   "away": "MTL",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 764,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-01-21-802",
+   "date": "2027-01-21",
+   "time": "19:00",
+   "away": "NSH",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 802,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-01-26-839",
+   "date": "2027-01-26",
+   "time": "19:00",
+   "away": "FLA",
+   "home": "PHI",
+   "role": "Shot Attempts - Home",
+   "gameNumber": 839,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-01-28-850",
+   "date": "2027-01-28",
+   "time": "19:30",
+   "away": "LAK",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 850,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-02-20-967",
+   "date": "2027-02-20",
+   "time": "12:30",
+   "away": "NYR",
+   "home": "PHI",
+   "role": "Shot Attempts - Home",
+   "gameNumber": 967,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-02-22-986",
+   "date": "2027-02-22",
+   "time": "14:00",
+   "away": "MTL",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 986,
+   "remote": false,
+   "estHours": 5,
+   "needsConfirm": true
+  },
+  {
+   "id": "nhl-2027-02-27-1023",
+   "date": "2027-02-27",
+   "time": "19:00",
+   "away": "SJS",
+   "home": "PHI",
+   "role": "Event Analyst",
+   "gameNumber": 1023,
+   "remote": false,
+   "estHours": 5,
    "needsConfirm": true
   }
  ]

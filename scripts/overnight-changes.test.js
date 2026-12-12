@@ -47,8 +47,9 @@ test("tracked roles include scoring and skip spotter", () => {
   assert.ok(tracked.length >= 10);
   tracked.forEach(g => assert.ok(!/spotter|\(SAV\)/i.test(g.role), g.role));
   assert.strictEqual(Audit.positionTracked("EA"), true);
+  assert.strictEqual(Audit.positionTracked("SAV"), true);
+  assert.strictEqual(Audit.positionTracked("SAH"), true);
   assert.strictEqual(Audit.positionTracked("SA-V"), true);
-  assert.strictEqual(Audit.positionTracked("SAV"), false);
 });
 
 test("short game numbers become NHL ids", () => {
@@ -193,7 +194,22 @@ test("pay periods and location hours are unchanged", () => {
   vm.runInNewContext(m[1], sandbox);
   const api = sandbox.module.exports;
   const nov5 = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8")).games.find(g => g.id === "nhl-2026-11-05-ANA-EDM");
-  assert.strictEqual(api.posFor(nov5.role), "SA-V");
+  assert.strictEqual(api.posFor(nov5.role), "SAV");
+  assert.strictEqual(api.posFor("Shot Attempts - Visitor"), "SAV");
+  assert.strictEqual(api.posFor("Shot Attempts - Home"), "SAH");
+  assert.strictEqual(api.canonPos("SA-V"), "SAV");
+  assert.strictEqual(api.canonPos("SA-H"), "SAH");
+  assert.strictEqual(api.canonPos("EA"), "EA");
+  assert.strictEqual(api.posFor("Central Scorer - Event Analyst"), "EA");
+  const inPerson = api.gameToShift({id:"phi", date:"2026-12-18", time:"19:00", away:"DET", home:"PHI", role:"Shot Attempts - Visitor", remote:false, needsConfirm:true});
+  assert.strictEqual(inPerson.mode, "In-person");
+  assert.strictEqual(inPerson.notes, "");
+  assert.strictEqual(api.hoursOf(inPerson), 5);
+  assert.strictEqual(api.gameToShift({id:"x",date:"2026-12-12",time:"15:30",away:"PIT",home:"TBL",role:"Central Scorer - Shot Attempts - Visitor",gameNumber:516,remote:true,needsConfirm:true}).notes, "");
+  assert.strictEqual(api.userNote("3:30 PM ET start. Hours estimated – confirm. Central Scorer - Shot Attempts - Visitor (Game #516)"), "");
+  assert.strictEqual(api.userNote("8:00 PM start. Hours estimated – confirm"), "");
+  assert.strictEqual(api.userNote("3:30 PM ET start. Hours estimated – confirm. Central Scorer - Shot Attempts - Visitor (Game #516) Bring headset"), "Bring headset");
+  assert.strictEqual(api.userNote("Bring headset"), "Bring headset");
   assert.strictEqual(api.defaultHours("Remote"), 4);
   assert.strictEqual(api.defaultHours("In-person"), 5);
   assert.strictEqual(api.hoursOf({ hours: "", start: "19:00", end: "", mode: "Remote" }), 4);

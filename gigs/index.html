@@ -33,6 +33,11 @@ label{font-size:12px;color:var(--mut);display:block;margin:10px 2px 4px}
 .ngr{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:8px}.ngr .lg{width:24px;height:24px}.ngr .lg img{width:24px;height:24px}
 .stt{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;cursor:pointer;margin-top:10px}.stt .chev{color:var(--mut);margin-left:4px}.stat{background:var(--card);border-radius:var(--r);padding:9px 12px}.stat b{display:block;font-size:18px;margin:2px 0 1px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--mut)}
 .flag{color:var(--yel);font-size:12px;font-weight:700;margin-top:4px}
+button.chip{min-height:36px;height:36px;padding:0 10px;font-size:13px;border-radius:10px;flex:0 0 auto}
+.smeta{display:flex;align-items:center;gap:8px;margin-top:2px}
+.smeta .sub{flex:1;min-width:0;font-size:12px;line-height:1.25;white-space:nowrap}
+.swf .lg,.swf .lg img{width:22px;height:22px}
+.swf .row>div:first-child{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .ngc{padding:8px 12px;margin-bottom:6px}.ngc .match{margin:0 0 4px;gap:4px}.ngc .match .side{flex-direction:row;justify-content:center;gap:6px;font-size:14px}.ngc .at{font-size:12px}.ngc .lg.big2,.ngc .lg.big2 img{width:26px;height:26px}.ngc .lg.big2 .badge{font-size:10px}.ngc .row{gap:6px}.ngc .row>div>div:first-child{font-size:13px}.ngc .sub{font-size:11px}.ngc .pay{font-size:17px!important;line-height:1.1}.ngc .flag{font-size:11px;margin-top:2px}
 .sl{padding:4px 14px}.srow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}.srow:last-child{border:0}.srow .sub{font-size:10px}.srow b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tm{display:inline-flex;align-items:center;gap:6px;font-weight:700}
@@ -45,11 +50,11 @@ label{font-size:12px;color:var(--mut);display:block;margin:10px 2px 4px}
 .match .side{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-weight:700}
 .match .at{color:var(--mut);font-size:15px}
 /* swipe rows */
-.swr{position:relative;border-radius:16px;overflow:hidden;margin:0 0 10px;background:#2a2a2a}
+.swr{position:relative;border-radius:14px;overflow:hidden;margin:0 0 6px;background:#2a2a2a}
 .swa{position:absolute;inset:0 0 0 auto;display:flex}
 .swa button{border-radius:0;min-height:100%;width:80px}
 .swa .ed{background:#5a5a5a;color:#fff}.swa .dl{background:#fff;color:#000}
-.swf{position:relative;background:var(--card);padding:14px;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;border-left:4px solid var(--gry)}
+.swf{position:relative;background:var(--card);padding:8px 10px;transition:transform .25s cubic-bezier(.2,.8,.2,1);touch-action:pan-y;border-left:4px solid var(--gry)}
 .swf.w{border-left-color:#fff}.swf.u{border-left-color:#777}
 .swf.drag{transition:none}
 .seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
@@ -90,6 +95,11 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 .callgrid button.yes,.callgrid button.no{background:#2a1848;color:#efe6ff}
 .banner{font-size:13px;line-height:1.4;color:#eee;background:#1a1030;border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .aback{background:transparent;min-height:36px;padding:0 4px;color:#fff}
+.micbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;background:#141414;color:#fff;border:1px solid #333}
+.micbtn.on{background:#3a1212;border-color:#a33;color:#ffd0d0}
+.micline{min-height:1.2em;margin:8px 2px 0;font-size:13px;color:#ccc}
+.callgrid button.heard{box-shadow:0 0 0 2px #fff}
+#a-save:disabled{background:#2a2a2a;color:#777}
 </style></head><body>
 <header><h1 id="ttl">Home</h1><button class="icb" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div id="v-dash" class="view"></div><div id="v-shifts" class="view hide"></div><div id="v-form" class="view hide"></div><div id="v-cal" class="view hide"></div><div id="v-pay" class="view hide"></div><div id="v-audit" class="view hide"></div><div id="v-set" class="view hide"></div>
@@ -102,10 +112,11 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 <button data-v="audit" aria-label="Overnight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"/></svg>Overnight</button>
 </nav>
 <script src="audit.js"></script>
+<script src="calls-speech.js"></script>
 <script>
 /*LOGIC-START*/
 const TEAMS=["ANA","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL","DET","EDM","FLA","LAK","MIN","MTL","NJD","NSH","NYI","NYR","OTT","PHI","PIT","SEA","SJS","STL","TBL","TOR","UTA","VAN","VGK","WPG","WSH"];
-const DEF_SET={rate:29,tax:0,taxMode:"stub",stubRate:14.26,payType:"W2",fedRate:12,fica:true,paRate:3.07,localRate:1,split:15,seasonStart:10,seasonEnd:6,positions:["SAV","EA","Scorer","Spotter","Other"]};
+const DEF_SET={rate:29,tax:0,taxMode:"stub",stubRate:14.26,payType:"W2",fedRate:12,fica:true,paRate:3.07,localRate:1,split:15,seasonStart:10,seasonEnd:6,positions:["SAV","SAH","EA","Scorer","Spotter","Other"]};
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const parseD=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
@@ -156,7 +167,7 @@ function totals(shifts,set,todayStr){
   const worked=shifts.filter(s=>s.status==="worked"),np=nextPayday(todayStr);
   const owedFor=p=>sum(shifts,set,s=>periodFor(s.date,set).payday===p); // includes upcoming planned
   const cur=periodFor(todayStr,set),mon=todayStr.slice(0,7),sr=seasonRange(todayStr,set);
-  const byPos={};for(const s of worked){const k=s.position||"?";byPos[k]=byPos[k]||{h:0,g:0,n:0};byPos[k].h+=hoursOf(s);byPos[k].g+=grossOf(s,set);byPos[k].n++}
+  const byPos={};for(const s of worked){const k=canonPos(s.position)||"?";byPos[k]=byPos[k]||{h:0,g:0,n:0};byPos[k].h+=hoursOf(s);byPos[k].g+=grossOf(s,set);byPos[k].n++}
   return{nextPayday:np,nextPay:owedFor(np),nextPayWorked:sum(worked,set,s=>periodFor(s.date,set).payday===np),
     period:sum(worked,set,s=>periodFor(s.date,set).key===cur.key),periodInfo:cur,
     month:sum(worked,set,s=>s.date.startsWith(mon)),season:sum(worked,set,s=>s.date>=sr.start&&s.date<=sr.end),
@@ -178,12 +189,21 @@ function series(shifts,set,mode){const m={};for(const s of shifts){if(!s.date)co
  m[k]=m[k]||{k,w:0,p:0};if(s.status==="worked")m[k].w+=grossOf(s,set);else m[k].p+=grossOf(s,set)}
  return Object.values(m).sort((a,b)=>a.k.localeCompare(b.k))}
 function nextGame(shifts,todayStr){return shifts.filter(s=>s.status!=="worked"&&s.date>=todayStr).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||"")))[0]||null}
-function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SA-H":r.includes("visitor")||r.includes("away")?"SA-V":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("sav"))return"SAV";if(r.includes("scor"))return"Scorer";return"Other"}
+function canonPos(p){if(p==="SA-V")return"SAV";if(p==="SA-H")return"SAH";return p==null?"":String(p)}
+function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SAH":r.includes("visitor")||r.includes("away")?"SAV":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("spotter"))return"Spotter";if(r.includes("scor"))return"Scorer";return"Other"}
 // Logged `hours` are kept. estHours was the old flat 3h guess and is not copied, so a blank hours field follows location.
-function gameToShift(g){const[h,m]=(g.time||"").split(":").map(Number),tt=g.time?((h%12||12)+":"+pad(m)+(h<12?" AM":" PM")+" ET start. "):"";
- const mode=g.remote===false?"In-person":"Remote";
- return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,
- notes:tt+(g.needsConfirm!==false?"Hours estimated – confirm. ":"")+(g.role||"")+(g.gameNumber?" (Game #"+g.gameNumber+")":"")}}
+function gameToShift(g){const mode=g.remote===false?"In-person":"Remote";
+ return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,notes:""}}
+// Imported games used to store a generated note (start time, hours estimate, role, game number). That is not something the user typed.
+function userNote(notes){
+  const raw=String(notes||"").replace(/\s+/g," ").trim();
+  if(!raw)return "";
+  const had=/\d{1,2}:\d{2}\s*(?:AM|PM)|\bHours estimated\b|\(Game #\d+\)/i.test(raw);
+  let t=raw.replace(/^\d{1,2}:\d{2}\s*(?:AM|PM)(?:\s*ET)?\s*start\.\s*/i,"").replace(/^Hours estimated\s*[–-]\s*confirm\.?\s*/i,"").replace(/\s*\(Game #\d+\)/gi,"").trim();
+  if(!had)return t;
+  t=t.replace(/^(?:Event Analyst|Spotter & Video(?: \(SAV\))?|Central Scorer - Event Analyst|Central Scorer - Shot Attempts - (?:Visitor|Home|Away))\b\s*/i,"").trim();
+  return t;
+}
 // merge schedule games: skip ids already imported (deleted/edited stay as user left them) and same date+away+home already present
 function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imported.slice();let added=0;
  for(const g of games||[]){if(!g||!g.id||imported.includes(g.id))continue;imported.push(g.id);
@@ -192,7 +212,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -205,6 +225,11 @@ if(!shifts){shifts=[
  {id:"s2",date:"2026-11-08",away:"VGK",home:"BUF",position:"EA",mode:"Remote",start:"15:30",end:"",hours:"",status:"upcoming",confirm:true,notes:"3:30 PM start. Hours estimated – confirm"}];}
 // One-time: drop the baked-in 3h guess on shifts that were never given a real end or a confirmed hours value.
 if(!set.legacyHoursCleared){clearLegacyDefaultHours(shifts);set.legacyHoursCleared=true}
+{let posChanged=false;for(const s of shifts){const n=canonPos(s.position);if(n!==s.position){s.position=n;posChanged=true}}
+ const next=[];for(const p of set.positions||[]){const n=canonPos(p);if(n&&!next.includes(n))next.push(n)}
+ if(!next.includes("SAH"))next.splice(Math.min(1,next.length),0,"SAH");
+ if(next.join("\n")!==(set.positions||[]).join("\n")){set.positions=next;posChanged=true}
+ if(posChanged){/* saved with the rest below */}}
 let imported=JSON.parse(localStorage.getItem("gt_imported")||"[]");
 const save=()=>{localStorage.setItem("gt_imported",JSON.stringify(imported));localStorage.setItem("gt_shifts",JSON.stringify(shifts));localStorage.setItem("gt_set",JSON.stringify(set));localStorage.setItem("gt_pays",JSON.stringify(pays))};save();
 const today=()=>window.__TODAY__||ymd(new Date()),net=g=>taxEst(g,set).net;
@@ -217,7 +242,7 @@ const logo=(a,big)=>{if(!a)return"";const u=logoURL(a);return `<span class="lg${
 const matchup=s=>(s.away||s.home)?`<span class="tm">${logo(s.away)}${esc(s.away||"—")}</span> <span class="sub">@</span> <span class="tm">${logo(s.home)}${esc(s.home||"—")}</span>`:"<b>Shift</b>";
 const TITLES={dash:"Home",shifts:"Shifts",form:"Shift",cal:"Calendar",pay:"Pay",audit:"Overnight",set:"Settings"};
 let view="dash",filt="upcoming",editId=null,chartMode="period",calM=null,calSel=null;
-function show(v){view=v;$$(".view").forEach(e=>e.classList.add("hide"));const el=$("#v-"+v);el.classList.remove("hide");el.style.animation="none";el.offsetHeight;el.style.animation="";
+function show(v){if(v!=="audit"&&talkOn)stopTalk();view=v;$$(".view").forEach(e=>e.classList.add("hide"));const el=$("#v-"+v);el.classList.remove("hide");el.style.animation="none";el.offsetHeight;el.style.animation="";
  $("#ttl").textContent=TITLES[v];$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v&&v!="form"));render();scrollTo(0,0)}
 $$("nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v=="form")editId=null;if(b.dataset.v=="audit")auditKey=null;show(b.dataset.v)});
 $("#gear").onclick=()=>show("set");
@@ -226,11 +251,11 @@ const netLine=g=>"",aside=()=>set.payType==="1099"?"Set aside":"Est. taxes",
  heroTax=g=>{const e=taxEst(g,set);return `Gross <b>${money(e.gross)}</b> · ${aside()} −<b>${money(e.tax)}</b> · Est. take-home <b>${money(e.net)}</b>`},
  DISC='<div class="sub" style="text-align:center;font-size:11px;margin-top:6px">Estimate only, not tax advice</div>';
 // shift row with swipe-left to reveal Edit/Delete; tap the row toggles it too
-function shiftRow(s){return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
- <div class="swf ${s.status=="worked"?"w":"u"}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:1">${money(grossOf(s,set))}</b></div>
- <div class="sub" style="margin-top:6px">${fmtD(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(s.position)} · ${esc(s.mode)} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>
- ${s.confirm?'<div class="flag">⚠ hours estimated – confirm</div>':""}${s.notes?`<div class="sub" style="margin-top:4px">${esc(s.notes)}</div>`:""}
- <div class="row" style="margin-top:10px">${s.status!="worked"?`<button class="pri" data-w="${esc(s.id)}">Mark worked</button>`:`<button data-u="${esc(s.id)}">Undo worked</button>`}</div></div></div>`}
+function shiftRow(s){const note=userNote(s.notes);const act=s.status!="worked"?`<button class="chip pri" data-w="${esc(s.id)}">Worked</button>`:`<button class="chip" data-u="${esc(s.id)}">Undo</button>`;
+ return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
+ <div class="swf ${s.status=="worked"?"w":"u"}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
+ <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(canonPos(s.position))} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>${act}</div>
+ ${note?`<div class="sub" style="margin-top:2px">${esc(note)}</div>`:""}</div></div>`}
 function bindRows(root){
  root.querySelectorAll(".swr").forEach(w=>{const f=w.querySelector(".swf"),W=160;let x0=0,y0=0,dx=0,drag=false,open=false,lock=null;
   const setX=x=>f.style.transform=`translateX(${x}px)`;
@@ -262,6 +287,7 @@ function chartSVG(mode){
 let statsOpen=false,auditKey=null,auditIndex=null,auditDiffs={};
 let auditSeen=JSON.parse(localStorage.getItem("gt_audit_seen")||"{}");
 let scheduleGames=[],rolePatterns=null;
+let talkRec=null,talkOn=false,talkHeard="",talkHeardCall="";
 let calls=JSON.parse(localStorage.getItem("gt_calls")||"{}");
 const saveCalls=()=>localStorage.setItem("gt_calls",JSON.stringify(calls));
 const CALL_LABEL={up:"Thumbs up",x:"Red X",yes:"50/50 yes",no:"50/50 no"};
@@ -281,7 +307,7 @@ function findAudit(key){
     if(sched)return {scheduleId:sched.id,date:sched.date,away:sched.away,home:sched.home,role:sched.role,status:"pending",sample:false,counts:null,headline:"",gameId:null};
     const s=shifts.find(x=>x.id===id);
     if(!s)return null;
-    return {scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:s.position,status:"pending",sample:false,counts:null,headline:"",gameId:null};
+    return {scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:canonPos(s.position),status:"pending",sample:false,counts:null,headline:"",gameId:null};
   }
   return games.find(g=>String(g.gameId)===String(key))||null;
 }
@@ -370,10 +396,15 @@ function renderAudit(){
   <h2>Your calls</h2>
   <div class="card"><div class="sub" style="margin-bottom:8px">Saved on this phone only. A different browser, or clearing site data, forgets them. A change lights up when the period matches and the time is within 15 seconds.</div>
   ${showSampleHint?`<div class="sub" style="margin-bottom:8px">Try ${esc(samplePen.periodLabel)} ${esc(samplePen.time)}, penalty, red X.</div>`:""}
+  <button type="button" class="micbtn" id="a-mic" aria-pressed="false" aria-label="Tap to talk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="a-mic-label">Tap to talk</span></button>
+  <div class="micline" id="a-mic-line"></div>
+  <div class="sub" id="a-mic-hint"></div>
   <div class="row"><div><label>Period</label><select id="a-period"><option>1</option><option>2</option><option>3</option><option>OT</option><option>SO</option></select></div><div><label>Time</label><input id="a-time" inputmode="numeric" placeholder="11:06" autocomplete="off"></div></div>
   <label>Event type</label><select id="a-type">${CALL_TYPES.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>
   <label>Note (optional)</label><input id="a-note" placeholder="What you saw">
   <div class="callgrid" style="margin-top:12px"><button type="button" class="up" data-acall="up">Thumbs up</button><button type="button" class="x" data-acall="x">Red X</button><button type="button" class="yes" data-acall="yes">50/50 yes</button><button type="button" class="no" data-acall="no">50/50 no</button></div>
+  <button type="button" class="pri" id="a-save" style="width:100%;margin-top:10px" disabled>Save this call</button>
+  <div class="sub" id="a-heard" style="margin-top:8px"></div>
   <div style="margin-top:12px">${callHtml}</div></div>`;
   $("#a-back").onclick=()=>{auditKey=null;show("audit")};
   $$("#v-audit [data-acall]").forEach(b=>b.onclick=()=>{
@@ -386,6 +417,78 @@ function renderAudit(){
   $$("#v-audit [data-adel]").forEach(b=>b.onclick=()=>{
     writeCallList(g,readCalls(g).filter(c=>c.id!==b.dataset.adel));render();
   });
+  const saveBtn=$("#a-save");
+  if(saveBtn) saveBtn.onclick=()=>saveHeardCall(g);
+  const mic=$("#a-mic");
+  if(mic) mic.onclick=toggleTalk;
+  if(!talkSupported()) talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.");
+  talkDemo();
+}
+function talkSupported(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function talkHint(msg){const el=$("#a-mic-hint");if(el)el.textContent=msg||""}
+function talkLine(msg){const el=$("#a-mic-line");if(el)el.textContent=msg||""}
+function paintTalk(){
+  const btn=$("#a-mic"),label=$("#a-mic-label");
+  if(!btn)return;
+  btn.classList.toggle("on",talkOn);
+  btn.setAttribute("aria-pressed",talkOn?"true":"false");
+  if(label)label.textContent=talkOn?"Listening… tap to stop":"Tap to talk";
+}
+function applyTalk(text){
+  if(!window.CallSpeech)return;
+  const p=CallSpeech.parseCallTranscript(text);
+  const period=$("#a-period"),time=$("#a-time"),type=$("#a-type"),note=$("#a-note");
+  if(period&&p.period)period.value=p.period;
+  if(time&&p.time)time.value=p.time;
+  if(type&&p.type)type.value=p.type;
+  if(note&&p.note)note.value=p.note;
+  talkHeardCall=p.call||"";
+  $$("#v-audit [data-acall]").forEach(b=>b.classList.toggle("heard",!!talkHeardCall&&b.dataset.acall===talkHeardCall));
+  const save=$("#a-save"),heard=$("#a-heard");
+  if(save)save.disabled=!talkHeardCall;
+  if(heard)heard.textContent=talkHeardCall?"Tap the highlighted call to save, or use Save this call.":"";
+}
+function saveHeardCall(g){
+  if(!talkHeardCall){alert("Say a call, or tap Thumbs up, Red X, or a 50/50.");return}
+  const time=normClock($("#a-time").value);
+  if(!time){alert("Enter a period time like 11:06");return}
+  const list=readCalls(g);
+  list.push({id:"c"+Date.now(),period:$("#a-period").value,time,type:$("#a-type").value,call:talkHeardCall,note:$("#a-note").value.trim()});
+  talkHeardCall="";talkHeard="";
+  writeCallList(g,list);render();
+}
+function stopTalk(){try{if(talkRec)talkRec.stop()}catch(e){}}
+function startTalk(){
+  if(!talkSupported()){talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.");return}
+  const Ctor=window.SpeechRecognition||window.webkitSpeechRecognition;
+  talkHeard="";
+  talkRec=new Ctor();
+  talkRec.lang="en-US";
+  talkRec.interimResults=true;
+  talkRec.continuous=true;
+  talkRec.onresult=e=>{
+    let finalText="",interim="";
+    for(let i=0;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)finalText+=t+" ";else interim+=t;
+    }
+    talkHeard=(finalText+" "+interim).replace(/\s+/g," ").trim();
+    talkLine(interim?talkHeard:finalText.trim());
+  };
+  talkRec.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed")talkHint("Microphone permission is off. Use the keyboard mic on Time or Note.");
+    else if(e.error!=="aborted"&&e.error!=="no-speech")talkHint("Couldn’t use speech here. Use the keyboard mic on Time or Note.");
+  };
+  talkRec.onend=()=>{const was=talkOn;talkOn=false;paintTalk();if(was&&talkHeard)applyTalk(talkHeard)};
+  try{talkRec.start();talkOn=true;talkHint("");talkLine("");paintTalk()}
+  catch(err){talkOn=false;talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.")}
+}
+function toggleTalk(){if(talkOn)stopTalk();else startTalk()}
+function talkDemo(){
+  let q="";
+  try{q=new URLSearchParams(location.search).get("talk")||""}catch(e){}
+  if(q==="listen"){talkOn=true;paintTalk();talkLine("12:46 period 1 hooking…");return}
+  if(q==="filled"){talkLine("first period 11:06 hooking red X");applyTalk("first period 11:06 hooking red X")}
 }
 function loadAudits(){
   if(typeof fetch!=="function")return;
@@ -400,12 +503,11 @@ function render(){
  const T=totals(shifts,set,today()),Y=ytd(shifts,set,today());
  if(view=="dash"){
   const ng=nextGame(shifts,today()),tdy=today(),ups=shifts.filter(s=>s.status!=="worked"&&s.date>=tdy).sort((a,b)=>(a.date+(a.start||"")).localeCompare(b.date+(b.start||""))),cov=spanForPayday(T.nextPayday,set);
-  const pos=Object.entries(T.byPos).map(([k,v])=>`<div class="row" style="padding:6px 0"><span>${esc(k)}</span><span class="sub">${v.n} · ${hrs(v.h)}</span><span style="text-align:right">${money(v.g)}</span></div>`).join("")||'<div class="sub">No worked shifts yet</div>';
+  const pos=Object.entries(T.byPos).map(([k,v])=>`<div class="row" style="padding:6px 0"><span>${esc(canonPos(k))}</span><span class="sub">${v.n} · ${hrs(v.h)}</span><span style="text-align:right">${money(v.g)}</span></div>`).join("")||'<div class="sub">No worked shifts yet</div>';
   $("#v-dash").innerHTML=`<div class="card hero"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div><div class="sub" style="font-size:10px;letter-spacing:1px">NEXT PAYDAY · ${fmtD(T.nextPayday)}</div><div class="sub" style="font-size:11px">Shifts ${cov.start.slice(5)}–${cov.end.slice(5)}</div><div class="big">${money(T.nextPay.g)}</div></div><div class="sub" style="font-size:11px;text-align:right">${T.nextPay.n} shift(s) · ${hrs(T.nextPay.h)}<br>worked ${money(T.nextPayWorked.g)}</div></div>
   <div class="hl">${heroTax(T.nextPay.g)}</div><div class="sub" style="font-size:9px;opacity:.7;margin-top:1px">Estimate only, not tax advice</div></div>
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>Upcoming games</h2>${ups.length>6?'<a href="#" id="seeall" class="sub" style="font-size:12px;color:#fff">See all ('+ups.length+') ›</a>':""}</div>${ups.length?ups.slice(0,6).map(ng=>`<div class="card ngc" data-ng="${esc(ng.id)}" style="cursor:pointer"><div class="match"><div class="side">${logo(ng.away,1)}<span>${esc(ng.away||"—")}</span></div><div class="at">@</div><div class="side">${logo(ng.home,1)}<span>${esc(ng.home||"—")}</span></div></div>
-   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(ng.position)} · ${esc(ng.mode)} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}</div></div><div style="text-align:right"><div class="pay" style="font-size:22px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div>
-   ${ng.confirm?'<div class="flag">⚠ hours estimated – confirm</div>':""}</div>`).join(""):'<div class="card sub">No upcoming games</div>'}
+   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(canonPos(ng.position))} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}</div></div><div style="text-align:right"><div class="pay" style="font-size:18px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div></div>`).join(""):'<div class="card sub">No upcoming games</div>'}
   <div class="card stt" id="stt" role="button" tabindex="0" aria-expanded="${statsOpen}"><span style="font-weight:600">Stats <span class="chev">${statsOpen?"⌄":"›"}</span></span><span class="sub">This month <b style="color:#fff">${money(T.month.g)}</b></span></div>
   <div id="stx" style="display:${statsOpen?"block":"none"}"><div class="card sl">
   <div class="srow"><div><div>This period (${T.periodInfo.start.slice(5)}–${T.periodInfo.end.slice(5)})</div><div class="sub">${hrs(T.period.h)} · ${T.period.n} games · pays ${fmtPay(T.periodInfo.payday)}</div></div><b>${money(T.period.g)}</b></div>
@@ -450,13 +552,13 @@ function render(){
   $("#v-form").innerHTML=`<h2>${editId?"Edit":"Log"} shift</h2><div class="card">
   <label>Date</label><input type="date" id="f-date" value="${esc(s.date)}">
   <div class="row"><div><label>Away</label><select id="f-away"><option value="">—</option>${opt(TEAMS,s.away)}</select></div><b style="flex:0;padding-top:24px">@</b><div><label>Home</label><select id="f-home"><option value="">—</option>${opt(TEAMS,s.home)}</select></div></div>
-  <label>Position</label><select id="f-pos">${opt(set.positions,s.position)}</select>
+  <label>Position</label><select id="f-pos">${opt([...new Set(set.positions.map(canonPos))],canonPos(s.position))}</select>
   <label>Location</label><div class="row"><button id="m-r" class="${s.mode=="Remote"?"on":""}">Remote</button><button id="m-i" class="${s.mode!="Remote"?"on":""}">In-person</button></div>
   <div class="row"><div><label>Start</label><input type="time" id="f-start" value="${esc(s.start)}"></div><div><label>End</label><input type="time" id="f-end" value="${esc(s.end)}"></div></div>
   <label>Hours worked (overrides start/end)</label><input type="number" step="0.25" inputmode="decimal" id="f-hours" value="${esc(s.hours)}">
   <label>Status</label><div class="row"><button id="s-u" class="${s.status!="worked"?"on":""}">Upcoming</button><button id="s-w" class="${s.status=="worked"?"on":""}">Worked</button></div>
   <label><input type="checkbox" id="f-conf" style="width:auto;min-height:0" ${s.confirm?"checked":""}> Hours need confirming</label>
-  <label>Notes</label><textarea id="f-notes">${esc(s.notes||"")}</textarea>
+  <label>Notes</label><textarea id="f-notes">${esc(userNote(s.notes)||"")}</textarea>
   <div class="sub" id="f-calc" style="margin-top:8px"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="f-save">Save</button>${editId?'<button class="dng" id="f-del">Delete</button>':""}</div></div>`;
   let mode=s.mode,st=s.status;

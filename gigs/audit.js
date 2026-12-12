@@ -7,7 +7,7 @@
   // Substring match against schedule.json `role`. Spotter & Video is left out.
   const DEFAULT_ROLE_PATTERNS = ["event analyst", "central scorer", "shot attempts", "scorer"];
   // Positions Clocked derives from those roles (see posFor in gigs/index.html).
-  const TRACKED_POSITIONS = ["EA", "SA", "SA-H", "SA-V", "Scorer"];
+  const TRACKED_POSITIONS = ["EA", "SA", "SAV", "SAH", "SA-V", "SA-H", "Scorer"];
   const FINAL_STATES = ["OFF", "FINAL", "OFFICIAL"];
   const SKIP_TYPES = new Set(["period-start", "period-end", "game-end"]);
   const CALL_TOLERANCE_SEC = 15;
