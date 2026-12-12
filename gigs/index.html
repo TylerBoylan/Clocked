@@ -158,6 +158,12 @@ function legacyDefaultHours(s){
   return s.confirm===true||s.confirm==="true"||/hours estimated/i.test(s.notes||"");
 }
 function clearLegacyDefaultHours(list){let n=0;for(const s of list||[])if(legacyDefaultHours(s)){s.hours="";n++}return n}
+// These Flyers games were saved as remote. NHL ids 2026020NNN, and the schedule ids already on the phone.
+const FLYERS_IN_PERSON={"2026020337":"nhl-2026-11-17-337","2026020423":"nhl-2026-11-28-423","2026020452":"nhl-2026-12-03-452","2026020511":"nhl-2026-12-11-511"};
+function isFlyersInPersonId(id){id=String(id||"");return !!FLYERS_IN_PERSON[id]||Object.values(FLYERS_IN_PERSON).includes(id)}
+// One-time correction. Updates location on those ids only. Does not add, delete, or rewrite any other shift.
+// Blank hours follow the in-person default (5h). A number the user entered stays, so that pay stays put.
+function markFlyersInPerson(list){let n=0;for(const s of list||[]){if(!s||!isFlyersInPersonId(s.id))continue;if(s.mode!=="In-person"){s.mode="In-person";n++}}return n}
 const grossOf=(s,set)=>hoursOf(s)*(s.rate!=null&&s.rate!==""?+s.rate:set.rate);
 // Days 1..split are paid on the 30th of that month (last day in Feb). Days after the split through month-end are paid on the 15th of the NEXT month.
 // Dec 15 pays Nov 16–Nov 30. Dec 30 pays Dec 1–Dec 15. A shift on the 15th is in the early window; the 31st is paid on the 15th of the next month. Dec 16–31 pay Jan 15.
@@ -233,7 +239,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -246,6 +252,8 @@ if(!shifts){shifts=[
  {id:"s2",date:"2026-11-08",away:"VGK",home:"BUF",position:"EA",mode:"Remote",start:"15:30",end:"",hours:"",status:"upcoming",confirm:true,notes:"3:30 PM start. Hours estimated – confirm"}];}
 // One-time: drop the baked-in 3h guess on shifts that were never given a real end or a confirmed hours value.
 if(!set.legacyHoursCleared){clearLegacyDefaultHours(shifts);set.legacyHoursCleared=true}
+// One-time: Nov 17, Nov 28, Dec 3, and Dec 11 were Flyers games in person. Do not repeat, so a later edit sticks.
+if(!set.flyersInPersonFixed){markFlyersInPerson(shifts);set.flyersInPersonFixed=true}
 {let posChanged=false;for(const s of shifts){const n=canonPos(s.position);if(n!==s.position){s.position=n;posChanged=true}}
  const next=[];for(const p of set.positions||[]){const n=canonPos(p);if(n&&!next.includes(n))next.push(n)}
  if(!next.includes("SAH"))next.splice(Math.min(1,next.length),0,"SAH");

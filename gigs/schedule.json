@@ -75,8 +75,8 @@
    "home": "PHI",
    "role": "Event Analyst",
    "gameNumber": 337,
-   "remote": true,
-   "estHours": 4,
+   "remote": false,
+   "estHours": 5,
    "needsConfirm": true
   },
   {
@@ -135,8 +135,8 @@
    "home": "PHI",
    "role": "Event Analyst",
    "gameNumber": 423,
-   "remote": true,
-   "estHours": 4,
+   "remote": false,
+   "estHours": 5,
    "needsConfirm": true
   },
   {
@@ -159,8 +159,8 @@
    "home": "PHI",
    "role": "Event Analyst",
    "gameNumber": 452,
-   "remote": true,
-   "estHours": 4,
+   "remote": false,
+   "estHours": 5,
    "needsConfirm": true
   },
   {
@@ -183,8 +183,8 @@
    "home": "PHI",
    "role": "Event Analyst",
    "gameNumber": 511,
-   "remote": true,
-   "estHours": 4,
+   "remote": false,
+   "estHours": 5,
    "needsConfirm": true
   },
   {
