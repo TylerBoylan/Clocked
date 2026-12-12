@@ -1,22 +1,27 @@
 # Overnight play-by-play snapshots for Clocked.
 #
-# Game night: the first run after a tracked game is OFF or FINAL, and before
-# 6:00 AM ET the next day, saves a baseline.
-# Morning: the first run at or after 6:00 AM ET saves the feed again and writes the diff.
+# Why the old schedule never ran: the file is on main (the default branch),
+# the workflow is active, and a manual run succeeded. The YAML was valid, and
+# Actions is enabled. Two crons were listed, both at minute 15. The 23:15 UTC
+# cron (6:15 PM ET) had already passed for the day the file reached main, so
+# it has not had a slot yet. The other cron, "15 0-11 * * *", should have
+# fired every hour overnight and did not. GitHub delays and drops scheduled
+# runs when Actions is busy, and minute 15 is a crowded slot.
 #
-# Cron is UTC, so the schedule covers both EST and EDT.
-# 23:15–11:15 UTC is about 6:15 PM–6:15 AM EST and 7:15 PM–7:15 AM EDT.
-# A delayed 6:15 AM run still counts: anything at or after 6:00 AM ET is the morning snapshot.
+# This file uses one cron, at minute 17, in America/New_York, from 6 PM
+# through 6 AM ET. A delayed run still counts: the script saves a baseline
+# any time the game is final before 6:00 AM ET, and the morning diff on the
+# first run at or after 6:00 AM ET. A second workflow,
+# overnight-changes-backup.yml, repeats the same job at minute 47.
 #
-# After this file is on main, Actions needs write permission:
-# Settings → Actions → General → Workflow permissions → Read and write.
 # The job commits gigs/audits with the default GITHUB_TOKEN. No other secrets.
+# Settings → Actions → General → Workflow permissions → Read and write.
 name: Overnight changes
 
 on:
   schedule:
-    - cron: "15 23 * * *"
-    - cron: "15 0-11 * * *"
+    - cron: "17 18-23,0-6 * * *"
+      timezone: America/New_York
   workflow_dispatch:
     inputs:
       mode:
