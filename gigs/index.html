@@ -90,6 +90,11 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 .callgrid button.yes,.callgrid button.no{background:#2a1848;color:#efe6ff}
 .banner{font-size:13px;line-height:1.4;color:#eee;background:#1a1030;border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .aback{background:transparent;min-height:36px;padding:0 4px;color:#fff}
+.micbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;background:#141414;color:#fff;border:1px solid #333}
+.micbtn.on{background:#3a1212;border-color:#a33;color:#ffd0d0}
+.micline{min-height:1.2em;margin:8px 2px 0;font-size:13px;color:#ccc}
+.callgrid button.heard{box-shadow:0 0 0 2px #fff}
+#a-save:disabled{background:#2a2a2a;color:#777}
 </style></head><body>
 <header><h1 id="ttl">Home</h1><button class="icb" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div id="v-dash" class="view"></div><div id="v-shifts" class="view hide"></div><div id="v-form" class="view hide"></div><div id="v-cal" class="view hide"></div><div id="v-pay" class="view hide"></div><div id="v-audit" class="view hide"></div><div id="v-set" class="view hide"></div>
@@ -102,6 +107,7 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 <button data-v="audit" aria-label="Overnight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"/></svg>Overnight</button>
 </nav>
 <script src="audit.js"></script>
+<script src="calls-speech.js"></script>
 <script>
 /*LOGIC-START*/
 const TEAMS=["ANA","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL","DET","EDM","FLA","LAK","MIN","MTL","NJD","NSH","NYI","NYR","OTT","PHI","PIT","SEA","SJS","STL","TBL","TOR","UTA","VAN","VGK","WPG","WSH"];
@@ -217,7 +223,7 @@ const logo=(a,big)=>{if(!a)return"";const u=logoURL(a);return `<span class="lg${
 const matchup=s=>(s.away||s.home)?`<span class="tm">${logo(s.away)}${esc(s.away||"—")}</span> <span class="sub">@</span> <span class="tm">${logo(s.home)}${esc(s.home||"—")}</span>`:"<b>Shift</b>";
 const TITLES={dash:"Home",shifts:"Shifts",form:"Shift",cal:"Calendar",pay:"Pay",audit:"Overnight",set:"Settings"};
 let view="dash",filt="upcoming",editId=null,chartMode="period",calM=null,calSel=null;
-function show(v){view=v;$$(".view").forEach(e=>e.classList.add("hide"));const el=$("#v-"+v);el.classList.remove("hide");el.style.animation="none";el.offsetHeight;el.style.animation="";
+function show(v){if(v!=="audit"&&talkOn)stopTalk();view=v;$$(".view").forEach(e=>e.classList.add("hide"));const el=$("#v-"+v);el.classList.remove("hide");el.style.animation="none";el.offsetHeight;el.style.animation="";
  $("#ttl").textContent=TITLES[v];$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v&&v!="form"));render();scrollTo(0,0)}
 $$("nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v=="form")editId=null;if(b.dataset.v=="audit")auditKey=null;show(b.dataset.v)});
 $("#gear").onclick=()=>show("set");
@@ -262,6 +268,7 @@ function chartSVG(mode){
 let statsOpen=false,auditKey=null,auditIndex=null,auditDiffs={};
 let auditSeen=JSON.parse(localStorage.getItem("gt_audit_seen")||"{}");
 let scheduleGames=[],rolePatterns=null;
+let talkRec=null,talkOn=false,talkHeard="",talkHeardCall="";
 let calls=JSON.parse(localStorage.getItem("gt_calls")||"{}");
 const saveCalls=()=>localStorage.setItem("gt_calls",JSON.stringify(calls));
 const CALL_LABEL={up:"Thumbs up",x:"Red X",yes:"50/50 yes",no:"50/50 no"};
@@ -370,10 +377,15 @@ function renderAudit(){
   <h2>Your calls</h2>
   <div class="card"><div class="sub" style="margin-bottom:8px">Saved on this phone only. A different browser, or clearing site data, forgets them. A change lights up when the period matches and the time is within 15 seconds.</div>
   ${showSampleHint?`<div class="sub" style="margin-bottom:8px">Try ${esc(samplePen.periodLabel)} ${esc(samplePen.time)}, penalty, red X.</div>`:""}
+  <button type="button" class="micbtn" id="a-mic" aria-pressed="false" aria-label="Tap to talk"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="a-mic-label">Tap to talk</span></button>
+  <div class="micline" id="a-mic-line"></div>
+  <div class="sub" id="a-mic-hint"></div>
   <div class="row"><div><label>Period</label><select id="a-period"><option>1</option><option>2</option><option>3</option><option>OT</option><option>SO</option></select></div><div><label>Time</label><input id="a-time" inputmode="numeric" placeholder="11:06" autocomplete="off"></div></div>
   <label>Event type</label><select id="a-type">${CALL_TYPES.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>
   <label>Note (optional)</label><input id="a-note" placeholder="What you saw">
   <div class="callgrid" style="margin-top:12px"><button type="button" class="up" data-acall="up">Thumbs up</button><button type="button" class="x" data-acall="x">Red X</button><button type="button" class="yes" data-acall="yes">50/50 yes</button><button type="button" class="no" data-acall="no">50/50 no</button></div>
+  <button type="button" class="pri" id="a-save" style="width:100%;margin-top:10px" disabled>Save this call</button>
+  <div class="sub" id="a-heard" style="margin-top:8px"></div>
   <div style="margin-top:12px">${callHtml}</div></div>`;
   $("#a-back").onclick=()=>{auditKey=null;show("audit")};
   $$("#v-audit [data-acall]").forEach(b=>b.onclick=()=>{
@@ -386,6 +398,78 @@ function renderAudit(){
   $$("#v-audit [data-adel]").forEach(b=>b.onclick=()=>{
     writeCallList(g,readCalls(g).filter(c=>c.id!==b.dataset.adel));render();
   });
+  const saveBtn=$("#a-save");
+  if(saveBtn) saveBtn.onclick=()=>saveHeardCall(g);
+  const mic=$("#a-mic");
+  if(mic) mic.onclick=toggleTalk;
+  if(!talkSupported()) talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.");
+  talkDemo();
+}
+function talkSupported(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function talkHint(msg){const el=$("#a-mic-hint");if(el)el.textContent=msg||""}
+function talkLine(msg){const el=$("#a-mic-line");if(el)el.textContent=msg||""}
+function paintTalk(){
+  const btn=$("#a-mic"),label=$("#a-mic-label");
+  if(!btn)return;
+  btn.classList.toggle("on",talkOn);
+  btn.setAttribute("aria-pressed",talkOn?"true":"false");
+  if(label)label.textContent=talkOn?"Listening… tap to stop":"Tap to talk";
+}
+function applyTalk(text){
+  if(!window.CallSpeech)return;
+  const p=CallSpeech.parseCallTranscript(text);
+  const period=$("#a-period"),time=$("#a-time"),type=$("#a-type"),note=$("#a-note");
+  if(period&&p.period)period.value=p.period;
+  if(time&&p.time)time.value=p.time;
+  if(type&&p.type)type.value=p.type;
+  if(note&&p.note)note.value=p.note;
+  talkHeardCall=p.call||"";
+  $$("#v-audit [data-acall]").forEach(b=>b.classList.toggle("heard",!!talkHeardCall&&b.dataset.acall===talkHeardCall));
+  const save=$("#a-save"),heard=$("#a-heard");
+  if(save)save.disabled=!talkHeardCall;
+  if(heard)heard.textContent=talkHeardCall?"Tap the highlighted call to save, or use Save this call.":"";
+}
+function saveHeardCall(g){
+  if(!talkHeardCall){alert("Say a call, or tap Thumbs up, Red X, or a 50/50.");return}
+  const time=normClock($("#a-time").value);
+  if(!time){alert("Enter a period time like 11:06");return}
+  const list=readCalls(g);
+  list.push({id:"c"+Date.now(),period:$("#a-period").value,time,type:$("#a-type").value,call:talkHeardCall,note:$("#a-note").value.trim()});
+  talkHeardCall="";talkHeard="";
+  writeCallList(g,list);render();
+}
+function stopTalk(){try{if(talkRec)talkRec.stop()}catch(e){}}
+function startTalk(){
+  if(!talkSupported()){talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.");return}
+  const Ctor=window.SpeechRecognition||window.webkitSpeechRecognition;
+  talkHeard="";
+  talkRec=new Ctor();
+  talkRec.lang="en-US";
+  talkRec.interimResults=true;
+  talkRec.continuous=true;
+  talkRec.onresult=e=>{
+    let finalText="",interim="";
+    for(let i=0;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)finalText+=t+" ";else interim+=t;
+    }
+    talkHeard=(finalText+" "+interim).replace(/\s+/g," ").trim();
+    talkLine(interim?talkHeard:finalText.trim());
+  };
+  talkRec.onerror=e=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed")talkHint("Microphone permission is off. Use the keyboard mic on Time or Note.");
+    else if(e.error!=="aborted"&&e.error!=="no-speech")talkHint("Couldn’t use speech here. Use the keyboard mic on Time or Note.");
+  };
+  talkRec.onend=()=>{const was=talkOn;talkOn=false;paintTalk();if(was&&talkHeard)applyTalk(talkHeard)};
+  try{talkRec.start();talkOn=true;talkHint("");talkLine("");paintTalk()}
+  catch(err){talkOn=false;talkHint("Speech isn’t available in this browser. Use the keyboard mic on Time or Note.")}
+}
+function toggleTalk(){if(talkOn)stopTalk();else startTalk()}
+function talkDemo(){
+  let q="";
+  try{q=new URLSearchParams(location.search).get("talk")||""}catch(e){}
+  if(q==="listen"){talkOn=true;paintTalk();talkLine("12:46 period 1 hooking…");return}
+  if(q==="filled"){talkLine("first period 11:06 hooking red X");applyTalk("first period 11:06 hooking red X")}
 }
 function loadAudits(){
   if(typeof fetch!=="function")return;
