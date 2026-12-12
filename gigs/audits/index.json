@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-12T03:14:26.379Z",
-  "updatedET": "Dec 11, 10:14 PM ET",
+  "updated": "2026-12-12T15:18:32.955Z",
+  "updatedET": "Dec 12, 10:18 AM ET",
   "games": [
     {
       "gameId": 2026020511,
@@ -9,14 +9,20 @@
       "away": "CGY",
       "home": "PHI",
       "role": "Event Analyst",
-      "status": "baseline",
+      "status": "ready",
       "sample": false,
       "baselineLate": false,
       "baselineAt": "2026-12-12T03:14:26.374Z",
       "baselineAtET": "Dec 11, 10:14 PM ET",
-      "counts": null,
+      "morningAt": "2026-12-12T15:18:32.946Z",
+      "morningAtET": "Dec 12, 10:18 AM ET",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
       "headline": "",
-      "message": "Baseline saved Dec 11, 10:14 PM ET. The morning diff is taken around 6–7 AM ET."
+      "message": ""
     },
     {
       "gameId": 2026020499,
