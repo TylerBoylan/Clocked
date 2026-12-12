@@ -73,9 +73,25 @@ nav button.add svg{width:34px;height:34px;color:#fff}
 .cal .d.sel .dots i{background:#000}
 .pd{font-size:9px;color:var(--mut);height:6px;line-height:6px}
 .chart svg{width:100%;height:auto;display:block}
+.pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:999px;vertical-align:1px}
+.pill.sample,.pill.yes,.pill.no{color:#efe6ff;background:#2a1848}
+.pill.x{color:#ffd0d0;background:#3a1212}
+.pill.up{color:#d8ffe8;background:#163528}
+.chg{border-left:4px solid #666;padding:12px;margin:0 0 8px;background:var(--card);border-radius:14px}
+.chg.removed{border-left-color:#e05a5a}
+.chg.added{border-left-color:#7dcea0}
+.chg.type{border-left-color:#b388ff}
+.chg.match{box-shadow:inset 0 0 0 1px #6a4ca8}
+.chg .ttl{font-weight:700;font-size:15px;line-height:1.3}
+.callgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.callgrid button.up{background:#163528;color:#d8ffe8}
+.callgrid button.x{background:#3a1212;color:#ffd0d0}
+.callgrid button.yes,.callgrid button.no{background:#2a1848;color:#efe6ff}
+.banner{font-size:13px;line-height:1.4;color:#eee;background:#1a1030;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.aback{background:transparent;min-height:36px;padding:0 4px;color:#fff}
 </style></head><body>
 <header><h1 id="ttl">Home</h1><button class="icb" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
-<div id="v-dash" class="view"></div><div id="v-shifts" class="view hide"></div><div id="v-form" class="view hide"></div><div id="v-cal" class="view hide"></div><div id="v-pay" class="view hide"></div><div id="v-set" class="view hide"></div>
+<div id="v-dash" class="view"></div><div id="v-shifts" class="view hide"></div><div id="v-form" class="view hide"></div><div id="v-cal" class="view hide"></div><div id="v-pay" class="view hide"></div><div id="v-audit" class="view hide"></div><div id="v-set" class="view hide"></div>
 <nav>
 <button data-v="dash" class="on" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</button>
 <button data-v="shifts" aria-label="Shifts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Shifts</button>
@@ -83,6 +99,7 @@ nav button.add svg{width:34px;height:34px;color:#fff}
 <button data-v="cal" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
 <button data-v="pay" aria-label="Pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Pay</button>
 </nav>
+<script src="audit.js"></script>
 <script>
 /*LOGIC-START*/
 const TEAMS=["ANA","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL","DET","EDM","FLA","LAK","MIN","MTL","NJD","NSH","NYI","NYR","OTT","PHI","PIT","SEA","SJS","STL","TBL","TOR","UTA","VAN","VGK","WPG","WSH"];
@@ -196,10 +213,10 @@ const t12=t=>{if(!t)return"";let[h,m]=t.split(":").map(Number);return(h%12||12)+
 // team logo with text-badge fallback (onerror swaps to badge)
 const logo=(a,big)=>{if(!a)return"";const u=logoURL(a);return `<span class="lg${big?" big2":""}">${u?`<img src="${u}" alt="${esc(a)}" loading="lazy" onerror="this.outerHTML='<span class=badge>${esc(a)}</span>'">`:`<span class="badge">${esc(a)}</span>`}</span>`};
 const matchup=s=>(s.away||s.home)?`<span class="tm">${logo(s.away)}${esc(s.away||"—")}</span> <span class="sub">@</span> <span class="tm">${logo(s.home)}${esc(s.home||"—")}</span>`:"<b>Shift</b>";
-const TITLES={dash:"Home",shifts:"Shifts",form:"Shift",cal:"Calendar",pay:"Pay",set:"Settings"};
+const TITLES={dash:"Home",shifts:"Shifts",form:"Shift",cal:"Calendar",pay:"Pay",audit:"Overnight",set:"Settings"};
 let view="dash",filt="upcoming",editId=null,chartMode="period",calM=null,calSel=null;
 function show(v){view=v;$$(".view").forEach(e=>e.classList.add("hide"));const el=$("#v-"+v);el.classList.remove("hide");el.style.animation="none";el.offsetHeight;el.style.animation="";
- $("#ttl").textContent=TITLES[v];$$("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v&&v!="form"));render();scrollTo(0,0)}
+ $("#ttl").textContent=TITLES[v];$$("nav button").forEach(b=>b.classList.toggle("on",(b.dataset.v==v||(v=="audit"&&b.dataset.v=="dash"))&&v!="form"));render();scrollTo(0,0)}
 $$("nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v=="form")editId=null;show(b.dataset.v)});
 $("#gear").onclick=()=>show("set");
 const netLine=g=>"",aside=()=>set.payType==="1099"?"Set aside":"Est. taxes",
@@ -240,7 +257,127 @@ function chartSVG(mode){
   if(hp)g+=`<rect x="${x}" y="${H-hw-hp}" width="${w}" height="${hp}" rx="4" fill="none" stroke="#888" stroke-dasharray="3 2"/>`;
   g+=`<text x="${x+w/2}" y="${H-hw-hp-5}" fill="#ccc" font-size="9" text-anchor="middle">${money0(d.w+d.p)}</text><text x="${x+w/2}" y="${H+14}" fill="#999" font-size="10" text-anchor="middle">${lbl(d)}</text>`});
  return g+`<rect x="${P}" y="${H+22}" width="9" height="9" rx="2" fill="#fff"/><text x="${P+14}" y="${H+30}" fill="#999" font-size="10">Worked</text><rect x="${P+70}" y="${H+22}" width="9" height="9" rx="2" fill="none" stroke="#888" stroke-dasharray="2 2"/><text x="${P+84}" y="${H+30}" fill="#999" font-size="10">Planned</text></svg>`}
-let statsOpen=false;
+let statsOpen=false,auditKey=null,auditIndex=null,auditDiffs={};
+let calls=JSON.parse(localStorage.getItem("gt_calls")||"{}");
+const saveCalls=()=>localStorage.setItem("gt_calls",JSON.stringify(calls));
+const CALL_LABEL={up:"Thumbs up",x:"Red X",yes:"50/50 yes",no:"50/50 no"};
+const CALL_TYPES=[["","Any type"],["goal","Goal"],["penalty","Penalty"],["shot-on-goal","Shot on goal"],["missed-shot","Missed shot"],["blocked-shot","Blocked shot"],["hit","Hit"],["faceoff","Faceoff"],["giveaway","Giveaway"],["takeaway","Takeaway"],["stoppage","Stoppage"]];
+function normClock(t){const m=String(t||"").trim().match(/^(\d{1,2}):(\d{2})$/);if(!m)return null;const min=+m[1],sec=+m[2];if(min>30||sec>59)return null;return pad(min)+":"+pad(sec)}
+function callKeys(g){return [g&&g.gameId!=null?String(g.gameId):null,g&&g.scheduleId].filter(Boolean)}
+function readCalls(g){const map=new Map();callKeys(g).forEach(k=>(calls[k]||[]).forEach(c=>map.set(c.id,c)));return [...map.values()].sort((a,b)=>String(a.period).localeCompare(String(b.period))||String(a.time).localeCompare(String(b.time)))}
+function writeCallList(g,list){callKeys(g).forEach(k=>{calls[k]=list});saveCalls()}
+function findAudit(key){
+  const games=(auditIndex&&auditIndex.games)||[];
+  if(!key)return null;
+  if(String(key).indexOf("sched:")===0){
+    const id=String(key).slice(6);
+    const fromIndex=games.find(g=>g.scheduleId===id);
+    if(fromIndex)return fromIndex;
+    const s=shifts.find(x=>x.id===id);
+    if(!s)return null;
+    return {scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:s.position,status:"pending",sample:false,counts:null,headline:"",gameId:null};
+  }
+  return games.find(g=>String(g.gameId)===String(key))||null;
+}
+function openAudit(key){auditKey=key;show("audit")}
+function auditCountLine(g){
+  const c=g&&g.counts;if(!c)return "";
+  if(!c.added&&!c.removed&&!c.changed)return "No overnight changes";
+  return [c.removed?c.removed+" removed":"",c.added?c.added+" added":"",c.changed?c.changed+" changed":""].filter(Boolean).join(" · ");
+}
+function auditCards(){
+  const games=(auditIndex&&auditIndex.games)||[];
+  const seen={};games.forEach(g=>{if(g.scheduleId)seen[g.scheduleId]=1});
+  const cards=games.map(g=>g);
+  if(window.Audit){
+    const tod=today(),newest=Audit.addDays(tod,1),oldest=Audit.addDays(tod,-2);
+    shifts.forEach(s=>{
+      if(!Audit.positionTracked(s.position)||seen[s.id]||!s.date)return;
+      if(s.date>newest||s.date<oldest)return;
+      cards.push({scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:s.position,status:"pending",sample:false,counts:null,headline:"",gameId:null});
+    });
+  }
+  cards.sort((a,b)=>String(b.date).localeCompare(String(a.date))||((b.gameId||0)-(a.gameId||0)));
+  return cards.slice(0,6);
+}
+function auditHomeHtml(){
+  if(!window.Audit)return "";
+  const cards=auditCards();
+  let body;
+  if(!cards.length)body=`<div class="card sub">${auditIndex?"No tracked games in the last couple of days.":"Loading…"}</div>`;
+  else body=cards.map(g=>{
+    const id=g.gameId!=null?String(g.gameId):"sched:"+g.scheduleId;
+    const counts=auditCountLine(g);
+    const pending=g.status==="pending"?(g.date>today()?"Snapshot after the final horn":"Waiting for the final horn"):(g.status==="baseline"?"Baseline saved · morning diff around 6–7 AM ET":(g.status==="missed-baseline"?"Game-night baseline was missed":""));
+    return `<div class="card ngc" data-audit="${esc(id)}" style="cursor:pointer" role="button" tabindex="0"><div style="font-weight:700">${esc(g.away||"—")} @ ${esc(g.home||"—")}</div><div class="sub">${g.date?fmtS(g.date):""}${g.role?" · "+esc(g.role):""}${g.sample?' · <span class="pill sample">Sample</span>':""}</div>${counts?`<div style="margin-top:6px">${esc(counts)}</div>`:""}${pending?`<div class="sub" style="margin-top:4px">${esc(pending)}</div>`:""}${g.headline?`<div class="sub" style="margin-top:4px">${esc(g.headline)}</div>`:""}</div>`;
+  }).join("");
+  return `<h2>Overnight changes</h2>${body}<div class="sub" style="margin:-4px 4px 12px">Event Analyst and Central Scorer games. Baseline after the final horn. Morning diff around 6–7 AM ET.</div>`;
+}
+function hasAuditDiff(g){return !!(g&&g.gameId!=null&&(g.status==="sample"||g.status==="ready"||g.counts))}
+function ensureDiff(g){
+  if(!hasAuditDiff(g))return;
+  const id=String(g.gameId);
+  if(Object.prototype.hasOwnProperty.call(auditDiffs,id))return;
+  auditDiffs[id]=false;
+  fetch("audits/"+id+"/diff.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditDiffs[id]=d;if(view==="audit")render()}).catch(()=>{auditDiffs[id]=null;if(view==="audit")render()});
+}
+function renderAudit(){
+  const g=findAudit(auditKey);
+  if(!g){$("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Home</button><div class="card sub">That game isn’t in the overnight list.</div>`;$("#a-back").onclick=()=>show("dash");return}
+  ensureDiff(g);
+  const diff=g.gameId!=null?auditDiffs[String(g.gameId)]:null;
+  const mine=readCalls(g);
+  const changes=diff&&diff.changes?diff.changes.slice().sort((a,b)=>Audit.viewRank(b,mine)-Audit.viewRank(a,mine)||(a.period-b.period)||String(a.time).localeCompare(String(b.time))):[];
+  const when=g.sample?(g.baselineAtET?"Public feed captured "+g.baselineAtET:""):[g.baselineAtET?"Baseline "+g.baselineAtET:"",g.morningAtET?"Morning "+g.morningAtET:""].filter(Boolean).join(" · ");
+  const counts=g.counts?`<div class="row" style="margin-bottom:10px"><div class="stat"><b>${g.counts.removed||0}</b><span>Removed</span></div><div class="stat"><b>${g.counts.added||0}</b><span>Added</span></div><div class="stat"><b>${g.counts.changed||0}</b><span>Changed</span></div></div>`:"";
+  let list="";
+  if(g.status==="pending")list=`<div class="card sub">${g.date>today()?"This game hasn’t started.":"Waiting for the game to go final."} The baseline is saved that night. The diff shows up around 6–7 AM ET.</div>`;
+  else if(g.status==="baseline")list=`<div class="card sub">${esc(g.message||"Baseline saved. The morning diff is taken around 6–7 AM ET.")}</div>`;
+  else if(g.status==="missed-baseline")list=`<div class="card sub">${esc(g.message||"The game-night baseline was missed, so overnight changes can’t be compared.")}</div>`;
+  else if(diff===false)list=`<div class="card sub">Loading changes…</div>`;
+  else if(diff===null)list=`<div class="card sub">Couldn’t load the diff.</div>`;
+  else if(diff&&!changes.length)list=`<div class="card sub">No differences between the game-night feed and the morning feed.</div>`;
+  else list=changes.map(ch=>{
+    const hits=Audit.matchCalls(ch,mine);
+    const type=ch.fields&&ch.fields.some(f=>f.field==="type");
+    const rows=(ch.fields||[]).filter(f=>f.field!=="event").map(f=>`<div class="sub">${esc(f.label)}: ${esc(f.before||"—")} → ${esc(f.after||"—")}</div>`).join("");
+    const pills=hits.map(h=>`<span class="pill ${esc(h.call)}">${esc(CALL_LABEL[h.call]||h.call)}</span>`).join(" ");
+    return `<div class="chg ${esc(ch.kind)}${type?" type":""}${hits.length?" match":""}"><div class="ttl">${esc(ch.title)}</div><div class="sub" style="margin-top:4px">${esc(ch.detail||"")}</div>${rows}${pills?`<div style="margin-top:6px">${pills}</div>`:""}</div>`;
+  }).join("");
+  const samplePen=g.sample&&changes.find(c=>c.kind==="removed"&&c.type==="penalty");
+  const showSampleHint=samplePen&&!Audit.matchCalls(samplePen,mine).length;
+  const callHtml=mine.map(c=>{
+    const matched=changes.some(ch=>Audit.matchCalls(ch,[c]).length);
+    return `<div class="srow"><div><div><span class="pill ${esc(c.call)}">${esc(CALL_LABEL[c.call]||c.call)}</span> ${esc(c.period==="OT"||c.period==="SO"?c.period:"P"+c.period)} ${esc(c.time)}${c.type?" · "+esc(Audit.typeLabel(c.type)):""}</div>${c.note?`<div class="sub">${esc(c.note)}</div>`:""}${matched?'<div class="sub">Matches an overnight change</div>':""}</div><button data-adel="${esc(c.id)}" style="flex:0 0 auto;min-height:36px">Delete</button></div>`;
+  }).join("")||'<div class="sub">None yet. Log a thumbs up, a red X, or a 50/50 while the game is fresh.</div>';
+  $("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Home</button>
+  <div class="card" style="margin-top:8px"><div style="font-weight:800;font-size:20px">${esc(g.away||"—")} @ ${esc(g.home||"—")}</div><div class="sub">${g.date?fmtD(g.date):""}${g.role?" · "+esc(g.role):""}${g.sample?' · <span class="pill sample">Sample</span>':""}</div>${when?`<div class="sub" style="margin-top:4px">${esc(when)}</div>`:""}</div>
+  ${g.sample?'<div class="banner">Sample diff. The baseline is the live public play-by-play. The morning side is a few edited events so this page has something to show. It is not an NHL overnight review.</div>':""}
+  ${counts}${list}
+  <h2>Your calls</h2>
+  <div class="card"><div class="sub" style="margin-bottom:8px">Saved on this phone only. A different browser, or clearing site data, forgets them. A change lights up when the period matches and the time is within 15 seconds.</div>
+  ${showSampleHint?`<div class="sub" style="margin-bottom:8px">Try ${esc(samplePen.periodLabel)} ${esc(samplePen.time)}, penalty, red X.</div>`:""}
+  <div class="row"><div><label>Period</label><select id="a-period"><option>1</option><option>2</option><option>3</option><option>OT</option><option>SO</option></select></div><div><label>Time</label><input id="a-time" inputmode="numeric" placeholder="11:06" autocomplete="off"></div></div>
+  <label>Event type</label><select id="a-type">${CALL_TYPES.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>
+  <label>Note (optional)</label><input id="a-note" placeholder="What you saw">
+  <div class="callgrid" style="margin-top:12px"><button type="button" class="up" data-acall="up">Thumbs up</button><button type="button" class="x" data-acall="x">Red X</button><button type="button" class="yes" data-acall="yes">50/50 yes</button><button type="button" class="no" data-acall="no">50/50 no</button></div>
+  <div style="margin-top:12px">${callHtml}</div></div>`;
+  $("#a-back").onclick=()=>show("dash");
+  $$("#v-audit [data-acall]").forEach(b=>b.onclick=()=>{
+    const time=normClock($("#a-time").value);
+    if(!time){alert("Enter a period time like 11:06");return}
+    const list=readCalls(g);
+    list.push({id:"c"+Date.now(),period:$("#a-period").value,time,type:$("#a-type").value,call:b.dataset.acall,note:$("#a-note").value.trim()});
+    writeCallList(g,list);render();
+  });
+  $$("#v-audit [data-adel]").forEach(b=>b.onclick=()=>{
+    writeCallList(g,readCalls(g).filter(c=>c.id!==b.dataset.adel));render();
+  });
+}
+function loadAudits(){
+  if(typeof fetch!=="function")return;
+  fetch("audits/index.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditIndex=d;if(view==="dash"||view==="audit")render()}).catch(()=>{if(!auditIndex)auditIndex={games:[]};if(view==="dash"||view==="audit")render()});
+}
 function render(){
  const T=totals(shifts,set,today()),Y=ytd(shifts,set,today());
  if(view=="dash"){
@@ -248,6 +385,7 @@ function render(){
   const pos=Object.entries(T.byPos).map(([k,v])=>`<div class="row" style="padding:6px 0"><span>${esc(k)}</span><span class="sub">${v.n} · ${hrs(v.h)}</span><span style="text-align:right">${money(v.g)}</span></div>`).join("")||'<div class="sub">No worked shifts yet</div>';
   $("#v-dash").innerHTML=`<div class="card hero"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div><div class="sub" style="font-size:10px;letter-spacing:1px">NEXT PAYDAY · ${fmtD(T.nextPayday)}</div><div class="sub" style="font-size:11px">Shifts ${cov.start.slice(5)}–${cov.end.slice(5)}</div><div class="big">${money(T.nextPay.g)}</div></div><div class="sub" style="font-size:11px;text-align:right">${T.nextPay.n} shift(s) · ${hrs(T.nextPay.h)}<br>worked ${money(T.nextPayWorked.g)}</div></div>
   <div class="hl">${heroTax(T.nextPay.g)}</div><div class="sub" style="font-size:9px;opacity:.7;margin-top:1px">Estimate only, not tax advice</div></div>
+  ${auditHomeHtml()}
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>Upcoming games</h2>${ups.length>6?'<a href="#" id="seeall" class="sub" style="font-size:12px;color:#fff">See all ('+ups.length+') ›</a>':""}</div>${ups.length?ups.slice(0,6).map(ng=>`<div class="card ngc" data-ng="${esc(ng.id)}" style="cursor:pointer"><div class="match"><div class="side">${logo(ng.away,1)}<span>${esc(ng.away||"—")}</span></div><div class="at">@</div><div class="side">${logo(ng.home,1)}<span>${esc(ng.home||"—")}</span></div></div>
    <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(ng.position)} · ${esc(ng.mode)} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}</div></div><div style="text-align:right"><div class="pay" style="font-size:22px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div>
    ${ng.confirm?'<div class="flag">⚠ hours estimated – confirm</div>':""}</div>`).join(""):'<div class="card sub">No upcoming games</div>'}
@@ -265,7 +403,9 @@ function render(){
   const st=$("#stt");st.onclick=()=>{statsOpen=!statsOpen;render()};st.onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();st.onclick()}};
   document.querySelectorAll("#v-dash [data-ng]").forEach(c=>c.onclick=()=>{editId=c.dataset.ng;show("form")});
   const sa=$("#seeall");if(sa)sa.onclick=e=>{e.preventDefault();filt="upcoming";show("shifts")};
+  document.querySelectorAll("#v-dash [data-audit]").forEach(c=>c.onclick=()=>openAudit(c.dataset.audit));
  }
+ if(view=="audit") renderAudit();
  if(view=="shifts"){
   const list=shifts.filter(s=>filt=="all"||(filt=="worked")==(s.status=="worked")).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)*(filt=="upcoming"?1:-1));
   $("#v-shifts").innerHTML=`<div class="seg"><button data-f="upcoming">Upcoming</button><button data-f="worked">Worked</button><button data-f="all">All</button></div>
@@ -364,5 +504,5 @@ function syncSchedule(manual){if(typeof fetch!=="function")return Promise.resolv
   set.lastSync=new Date().toISOString();save();render();
   if(r.added)toast(`Added ${r.added} game${r.added>1?"s":""}`);else if(manual)toast("Schedule up to date")}).catch(()=>{if(manual)toast("Sync failed – offline?")})}
 window.__sync=syncSchedule;
-render();syncSchedule(false);}
+render();syncSchedule(false);loadAudits();}
 </script></body></html>

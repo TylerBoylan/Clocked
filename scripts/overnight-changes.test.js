@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const assert = require("assert");
+const Audit = require("../gigs/audit.js");
+
+let failed = 0;
+function test(name, fn) {
+  try { fn(); console.log("ok  " + name); }
+  catch (e) { failed++; console.error("FAIL " + name + "\n" + (e && e.stack || e)); }
+}
+
+test("tracked roles include scoring and skip spotter", () => {
+  const patterns = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/audits/config.json"), "utf8")).trackedRolePatterns;
+  const schedule = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8"));
+  const sav = schedule.games.filter(g => /spotter|sav/i.test(g.role));
+  assert.ok(sav.length >= 1);
+  sav.forEach(g => assert.strictEqual(Audit.roleTracked(g.role, patterns), false, g.role));
+  const tracked = schedule.games.filter(g => Audit.roleTracked(g.role, patterns));
+  assert.ok(tracked.length >= 10);
+  tracked.forEach(g => assert.ok(!/spotter|\(SAV\)/i.test(g.role), g.role));
+  assert.strictEqual(Audit.positionTracked("EA"), true);
+  assert.strictEqual(Audit.positionTracked("SA-V"), true);
+  assert.strictEqual(Audit.positionTracked("SAV"), false);
+});
+
+test("short game numbers become NHL ids", () => {
+  assert.strictEqual(Audit.nhlGameId(2026020230, "2026-11-01"), 2026020230);
+  assert.strictEqual(Audit.nhlGameId(511, "2026-12-11"), 2026020511);
+  assert.strictEqual(Audit.nhlGameId(310, "2026-11-13"), 2026020310);
+  assert.strictEqual(Audit.nhlGameId(12, "2027-03-02"), 2026020012);
+  assert.strictEqual(Audit.nhlGameId(null, "2026-12-11"), null);
+});
+
+test("baseline window ends at 6:00 AM ET the next day", () => {
+  const night = { date: "2026-12-11", hour: 5, minute: 59 };
+  const morning = { date: "2026-12-11", hour: 6, minute: 0 };
+  assert.strictEqual(Audit.phaseFor("2026-12-10", night), "night");
+  assert.strictEqual(Audit.phaseFor("2026-12-10", morning), "morning");
+  assert.strictEqual(Audit.phaseFor("2026-12-10", { date: "2026-12-10", hour: 23, minute: 10 }), "night");
+  assert.strictEqual(Audit.phaseFor("2026-12-10", { date: "2026-12-12", hour: 8, minute: 0 }), "late");
+  const base = { gameDate: "2026-12-10", final: true, hasBaseline: false, hasMorning: false, mode: "auto" };
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: night })).action, "baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: night, final: false })).action, "wait");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning })).action, "missed-baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true })).action, "morning");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true, hasMorning: true })).action, "done");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true, hasMorning: true, morningSample: true })).action, "morning");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true, baselineLate: true })).action, "done");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: { date: "2026-12-12", hour: 9, minute: 0 }, hasBaseline: true })).action, "morning");
+});
+
+function ev(partial) {
+  return Object.assign({
+    eventId: 1, period: 1, periodType: "REG", time: "01:00", type: "shot-on-goal", team: "BUF",
+    players: [{ role: "shooter", id: 10, name: "Dahlin", number: 26, team: "BUF" }],
+    shotType: "snap", coords: { x: 40, y: 10 }, zone: "O", reason: null, penalty: null, strength: "5 on 5"
+  }, partial);
+}
+
+test("diff keys on eventId and falls back when the id changes", () => {
+  const before = [
+    ev({ eventId: 1, time: "01:00" }),
+    ev({ eventId: 2, time: "02:00", type: "hit", shotType: null, players: [{ role: "hitter", id: 3, name: "Ekholm", number: 14, team: "EDM" }] }),
+    ev({ eventId: 3, time: "03:00", type: "penalty", shotType: null, penalty: { desc: "hooking", duration: 2, severity: "MIN" }, players: [{ role: "took", id: 97, name: "McDavid", number: 97, team: "EDM" }] })
+  ];
+  const after = [
+    ev({ eventId: 1, shotType: "wrist", coords: { x: 55, y: 4 } }),
+    ev({ eventId: 200, time: "02:00", type: "hit", shotType: null, players: [{ role: "hitter", id: 3, name: "Ekholm", number: 14, team: "EDM" }] }),
+    ev({ eventId: 4, time: "04:00", type: "goal", shotType: "wrist", players: [{ role: "scorer", id: 97, name: "McDavid", number: 97, team: "EDM" }] })
+  ];
+  const changes = Audit.diffEvents(before, after);
+  const kinds = changes.map(c => c.kind + ":" + c.type);
+  assert.deepStrictEqual(kinds.sort(), ["added:goal", "changed:shot-on-goal", "removed:penalty"].sort());
+  const shot = changes.find(c => c.eventId === 1);
+  assert.ok(shot.fields.some(f => f.field === "shotType" && f.before === "Snap" && f.after === "Wrist"));
+  assert.ok(shot.fields.some(f => f.field === "coords"));
+  assert.ok(!changes.some(c => c.eventId === 2 || c.eventId === 200));
+  assert.ok(changes[0].importance >= changes[changes.length - 1].importance);
+  assert.strictEqual(changes[0].kind, "removed");
+});
+
+test("ambiguous fallback stays an add and a remove", () => {
+  const player = { role: "shooter", id: 10, name: "Dahlin", number: 26, team: "BUF" };
+  const before = [ev({ eventId: 1, time: "01:00", shotType: "snap" }), ev({ eventId: 2, time: "01:00", shotType: "wrist" })];
+  const after = [ev({ eventId: 8, time: "01:00", shotType: "slap", players: [player] }), ev({ eventId: 9, time: "01:00", shotType: "snap", players: [player] })];
+  const changes = Audit.diffEvents(before, after);
+  assert.strictEqual(changes.filter(c => c.kind === "removed").length, 2);
+  assert.strictEqual(changes.filter(c => c.kind === "added").length, 2);
+});
+
+test("type change at the same time and player pairs without a shared eventId", () => {
+  const before = [ev({ eventId: 5, type: "shot-on-goal" })];
+  const after = [ev({ eventId: 9, type: "missed-shot", shotType: "wrist" })];
+  const changes = Audit.diffEvents(before, after);
+  assert.strictEqual(changes.length, 1);
+  assert.strictEqual(changes[0].kind, "changed");
+  assert.ok(changes[0].title.indexOf("Type changed") === 0);
+});
+
+test("calls match period and time, and red X sorts first", () => {
+  const change = { period: 1, periodType: "REG", periodLabel: "P1", time: "11:06", type: "penalty", importance: 370, before: { type: "penalty", time: "11:06" }, after: null };
+  const calls = [
+    { id: "a", period: "1", time: "12:00", type: "penalty", call: "x" },
+    { id: "b", period: "1", time: "11:08", type: "", call: "x" },
+    { id: "c", period: "OT", time: "11:06", type: "", call: "yes" },
+    { id: "d", period: "1", time: "11:06", type: "shot-on-goal", call: "up" }
+  ];
+  const hits = Audit.matchCalls(change, calls);
+  assert.deepStrictEqual(hits.map(c => c.id), ["b"]);
+  const up = Object.assign({}, change, { type: "shot-on-goal" });
+  assert.ok(Audit.viewRank(up, [{ period: "1", time: "11:06", type: "", call: "up" }]) < Audit.viewRank(change, calls));
+  assert.ok(Audit.viewRank(change, calls) > change.importance);
+});
+
+test("sample morning edits a real-shaped event list", () => {
+  const events = [
+    ev({ eventId: 10, type: "penalty", time: "11:06", shotType: null, penalty: { desc: "hooking", duration: 2, severity: "MIN" }, players: [{ role: "took", id: 97, name: "McDavid", number: 97, team: "EDM" }] }),
+    ev({ eventId: 11, time: "02:12" }),
+    ev({ eventId: 12, time: "05:00", coords: { x: 10, y: 2 } })
+  ];
+  const morning = Audit.buildSampleEvents(events);
+  const changes = Audit.diffEvents(events, morning);
+  assert.ok(changes.some(c => c.kind === "removed" && c.type === "penalty"));
+  assert.ok(changes.some(c => c.kind === "added"));
+  assert.ok(changes.some(c => c.kind === "changed" && c.fields.some(f => f.field === "type")));
+  assert.strictEqual(changes[0].kind, "removed");
+});
+
+test("normalize keeps the fields the diff compares", () => {
+  const roster = Audit.rosterIndex([
+    { teamId: 7, playerId: 26, lastName: { default: "Dahlin" }, sweaterNumber: 26 }
+  ], { 7: "BUF" });
+  const play = {
+    eventId: 83,
+    periodDescriptor: { number: 1, periodType: "REG" },
+    timeInPeriod: "02:12",
+    situationCode: "1551",
+    typeDescKey: "shot-on-goal",
+    details: { xCoord: 47, yCoord: 20, zoneCode: "O", shotType: "snap", shootingPlayerId: 26, eventOwnerTeamId: 7 }
+  };
+  const evn = Audit.normalizePlay(play, roster, { 7: "BUF" });
+  assert.strictEqual(evn.team, "BUF");
+  assert.strictEqual(evn.players[0].name, "Dahlin");
+  assert.strictEqual(evn.strength, "5 on 5");
+  assert.strictEqual(Audit.normalizePlay({ typeDescKey: "period-start", periodDescriptor: { number: 1 }, timeInPeriod: "00:00" }, roster, {}), null);
+});
+
+test("clock and ET labels", () => {
+  assert.strictEqual(Audit.clockSeconds("11:06"), 666);
+  assert.strictEqual(Audit.periodKey("OT"), "OT");
+  assert.strictEqual(Audit.periodKey(4, "OT"), "OT");
+  const parts = Audit.etParts(new Date("2026-12-11T11:30:00Z"));
+  assert.strictEqual(parts.date, "2026-12-11");
+  assert.strictEqual(parts.hour, 6);
+  assert.strictEqual(parts.minute, 30);
+  assert.ok(/6:30 AM ET$/.test(Audit.formatET("2026-12-11T11:30:00Z")));
+});
+
+test("pay periods and location hours are unchanged", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../gigs/index.html"), "utf8");
+  const m = html.match(/\/\*LOGIC-START\*\/([\s\S]*?)\/\*LOGIC-END\*\//);
+  assert.ok(m, "logic block missing");
+  const sandbox = { module: { exports: {} } };
+  sandbox.exports = sandbox.module.exports;
+  vm.runInNewContext(m[1], sandbox);
+  const api = sandbox.module.exports;
+  assert.strictEqual(api.defaultHours("Remote"), 4);
+  assert.strictEqual(api.defaultHours("In-person"), 5);
+  assert.strictEqual(api.hoursOf({ hours: "", start: "19:00", end: "", mode: "Remote" }), 4);
+  assert.strictEqual(api.hoursOf({ hours: "", start: "19:00", end: "", mode: "In-person" }), 5);
+  assert.strictEqual(api.hoursOf({ hours: "5.25", start: "17:00", end: "22:15", mode: "In-person" }), 5.25);
+  assert.strictEqual(api.periodFor("2026-12-01", api.DEF_SET).payday, "2026-12-30");
+  assert.strictEqual(api.periodFor("2026-12-15", api.DEF_SET).payday, "2026-12-30");
+  assert.strictEqual(api.periodFor("2026-12-20", api.DEF_SET).payday, "2027-01-15");
+  assert.strictEqual(api.periodFor("2026-11-22", api.DEF_SET).payday, "2026-12-15");
+  const legacy = { hours: "3", end: "", confirm: true, notes: "Hours estimated – confirm" };
+  assert.strictEqual(api.legacyDefaultHours(legacy), true);
+  assert.strictEqual(api.clearLegacyDefaultHours([legacy]), 1);
+  assert.strictEqual(legacy.hours, "");
+});
+
+if (failed) {
+  console.error(failed + " failed");
+  process.exit(1);
+}
+console.log("all passed");

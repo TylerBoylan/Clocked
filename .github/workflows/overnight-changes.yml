@@ -1,0 +1,73 @@
+# Overnight play-by-play snapshots for Clocked.
+#
+# Game night: the first run after a tracked game is OFF or FINAL, and before
+# 6:00 AM ET the next day, saves a baseline.
+# Morning: the first run at or after 6:00 AM ET saves the feed again and writes the diff.
+#
+# Cron is UTC, so the schedule covers both EST and EDT.
+# 23:15–11:15 UTC is about 6:15 PM–6:15 AM EST and 7:15 PM–7:15 AM EDT.
+# A delayed 6:15 AM run still counts: anything at or after 6:00 AM ET is the morning snapshot.
+#
+# After this file is on main, Actions needs write permission:
+# Settings → Actions → General → Workflow permissions → Read and write.
+# The job commits gigs/audits with the default GITHUB_TOKEN. No other secrets.
+name: Overnight changes
+
+on:
+  schedule:
+    - cron: "15 23 * * *"
+    - cron: "15 0-11 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto, baseline, morning, or sample"
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - baseline
+          - morning
+          - sample
+      game:
+        description: "Optional NHL game id, for example 2026020499"
+        required: false
+        type: string
+      date:
+        description: "Optional game date YYYY-MM-DD"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overnight-changes
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Snapshot and diff
+        run: node scripts/overnight-changes.js --write
+        env:
+          AUDIT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
+          AUDIT_GAME: ${{ github.event_name == 'workflow_dispatch' && inputs.game || '' }}
+          AUDIT_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.date || '' }}
+          AUDIT_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'sample' && 'true' || 'false' }}
+      - name: Commit snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gigs/audits
+          if git diff --cached --quiet; then
+            echo "No audit changes"
+          else
+            git commit -m "Update overnight play-by-play snapshots"
+            git push
+          fi
