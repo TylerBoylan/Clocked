@@ -138,7 +138,9 @@
       if (!hasBaseline) return { action: "baseline", reason: "game is final on game night", phase: phase };
       return { action: "done", reason: "baseline saved; morning snapshot is at 6:00 AM ET", phase: phase };
     }
-    if (!hasBaseline) return { action: "missed-baseline", reason: "final but no game-night baseline", phase: phase };
+    // A dropped schedule must not leave the game with no file at all. Save the
+    // current feed and mark it late so it is not treated as a pre-review snapshot.
+    if (!hasBaseline) return { action: "baseline", reason: "final and the game-night baseline is missing, so save the current feed", phase: phase };
     if (baselineLate) return { action: "done", reason: "baseline was captured after 6:00 AM ET, so it is not a pre-review snapshot", phase: phase };
     if (!hasMorning || morningSample) {
       return { action: "morning", reason: morningSample ? "replacing sample morning snapshot" : "morning snapshot", phase: phase };
