@@ -79,14 +79,26 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 .cal .cg{display:flex;flex-direction:column;align-items:center;font-size:9px;font-weight:700;letter-spacing:-.5px;line-height:1.1;max-width:100%;overflow:hidden}
 .cal .cg .mu{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal .cg .rl{font-size:9px;font-weight:800}
-.cal .cg.w{color:#fff}.cal .cg.u{color:#d0d0d0}
+.cal .cg.w{color:#fff}.cal .cg.u{color:#f3f3f3}
+.cal .d.rem{background:#6e2228}
+.cal .d.rem.done{background:#c42a24}
+.cal .d.fly{background:#8a4a10}
+.cal .d.fly.done{background:#d06800}
+.cal .d.mix{background:linear-gradient(#6e2228 50%,#8a4a10 50%)}
+.cal .d.mix.done{background:linear-gradient(#c42a24 50%,#d06800 50%)}
 .cal .d.t{box-shadow:inset 0 0 0 1px #fff}
-.cal .d.sel{background:#fff;color:#000}
-.cal .d.sel .cg.w{color:#000}
-.cal .d.sel .cg.u{color:#222}
-.cal .d.sel.t{box-shadow:inset 0 0 0 1.5px #000}
+.cal .d.sel{box-shadow:inset 0 0 0 2px #fff;color:#fff}
+.cal .d.sel:not(.rem):not(.fly):not(.mix){background:#fff;color:#000}
+.cal .d.sel:not(.rem):not(.fly):not(.mix) .cg.w,
+.cal .d.sel:not(.rem):not(.fly):not(.mix) .cg.u{color:#222}
+.cal .d.sel .pd{color:#fff}
+.cal .d.sel:not(.rem):not(.fly):not(.mix) .pd{color:#333}
+.cal .d.rem .pd,.cal .d.fly .pd,.cal .d.mix .pd{color:#fff}
 .cal .pd{font-size:9px;color:var(--mut);height:auto;line-height:1}
-.cal .d.sel .pd{color:#333}
+.k{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}
+.k.rem{background:#c42a24}.k.fly{background:#d06800}
+#v-cal .swf.rem{border-left-color:#c42a24}
+#v-cal .swf.fly{border-left-color:#d06800}
 .chart svg{width:100%;height:auto;display:block}
 .pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 6px;border-radius:999px;vertical-align:1px}
 .pill.sample,.pill.yes,.pill.no{color:#efe6ff;background:#2a1848}
@@ -260,9 +272,10 @@ const netLine=g=>"",aside=()=>set.payType==="1099"?"Set aside":"Est. taxes",
  heroTax=g=>{const e=taxEst(g,set);return `Gross <b>${money(e.gross)}</b> · ${aside()} −<b>${money(e.tax)}</b> · Est. take-home <b>${money(e.net)}</b>`},
  DISC='<div class="sub" style="text-align:center;font-size:11px;margin-top:6px">Estimate only, not tax advice</div>';
 // shift row with swipe-left to reveal Edit/Delete; tap the row toggles it too
-function shiftRow(s){const note=userNote(s.notes);const act=s.status!="worked"?`<button class="chip pri" data-w="${esc(s.id)}">Worked</button>`:`<button class="chip" data-u="${esc(s.id)}">Undo</button>`;
+function shiftRow(s,accent){const note=userNote(s.notes);const act=s.status!="worked"?`<button class="chip pri" data-w="${esc(s.id)}">Worked</button>`:`<button class="chip" data-u="${esc(s.id)}">Undo</button>`;
+ const edge=accent?(s.mode==="In-person"?" fly":" rem"):"";
  return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
- <div class="swf ${s.status=="worked"?"w":"u"}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
+ <div class="swf ${s.status=="worked"?"w":"u"}${edge}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
  <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(canonPos(s.position))} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>${act}</div>
  ${note?`<div class="sub" style="margin-top:2px">${esc(note)}</div>`:""}</div></div>`}
 function bindRows(root){
@@ -547,12 +560,16 @@ function render(){
   for(let i=0;i<first;i++)cells+="<div></div>";
   for(let d=1;d<=nd;d++){const k=`${y}-${pad(m)}-${pad(d)}`,ss=(by[k]||[]).slice().sort((a,b)=>(a.start||"").localeCompare(b.start||"")),isPay=d==15||d==secondPay(y,m-1);
    const games=ss.slice(0,2).map(s=>`<span class="cg ${s.status=="worked"?"w":"u"}"><span class="mu">${esc((s.away||"—")+"@"+(s.home||"—"))}</span><span class="rl">${esc(canonPos(s.position))}</span></span>`).join("")+(ss.length>2?`<span class="cg u">+${ss.length-2}</span>`:"");
-   const label=k+(ss.length?(", "+ss.map(s=>(s.away||"")+"@"+(s.home||"")+" "+canonPos(s.position)).join(", ")):"")+(isPay?", payday":"");
-   cells+=`<button class="d${k==tod?" t":""}${k==calSel?" sel":""}" data-day="${k}" aria-label="${esc(label)}"><span class="dn"><span>${d}</span>${isPay?'<span class="pd">$</span>':""}</span>${games}</button>`}
+   const fly=ss.some(s=>s.mode==="In-person"),rem=ss.some(s=>s.mode!=="In-person");
+   const tone=!ss.length?"":fly&&rem?" mix":fly?" fly":" rem";
+   const done=ss.length&&ss.every(s=>s.status==="worked")?" done":"";
+   const kind=fly&&rem?"Flyers and remote":fly?"Flyers":rem?"remote":"";
+   const label=k+(ss.length?(", "+ss.map(s=>(s.away||"")+"@"+(s.home||"")+" "+canonPos(s.position)).join(", ")):"")+(kind?", "+kind:"")+(isPay?", payday":"");
+   cells+=`<button class="d${tone}${done}${k==tod?" t":""}${k==calSel?" sel":""}" data-day="${k}" aria-label="${esc(label)}"><span class="dn"><span>${d}</span>${isPay?'<span class="pd">$</span>':""}</span>${games}</button>`}
   const sel=(calSel&&by[calSel]||[]).slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
   $("#v-cal").innerHTML=`<div class="card calwrap"><div class="row" style="margin-bottom:6px"><button class="icb" style="flex:0 0 40px" id="cp" aria-label="Previous month">‹</button><b style="text-align:center;font-size:17px">${new Date(y,m-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"})}</b><button class="icb" style="flex:0 0 40px" id="cn" aria-label="Next month">›</button></div>
-  <div class="cal">${cells}</div><div class="sub" style="margin-top:8px"><span style="color:#fff">NYR@PHI</span> worked &nbsp; <span style="color:#8a8a8a">NYR@PHI</span> upcoming &nbsp; $ payday</div></div>
-  ${calSel?`<h2>${fmtD(calSel)}</h2>`+(sel.map(shiftRow).join("")||'<div class="card sub">No shifts this day</div>'):""}`;
+  <div class="cal">${cells}</div><div class="sub" style="margin-top:8px"><i class="k rem"></i>remote &nbsp; <i class="k fly"></i>Flyers &nbsp; $ payday</div></div>
+  ${calSel?`<h2>${fmtD(calSel)}</h2>`+(sel.map(s=>shiftRow(s,true)).join("")||'<div class="card sub">No shifts this day</div>'):""}`;
   const mv=n=>{const d=new Date(y,m-1+n,1);calM=ymd(d).slice(0,7);render()};$("#cp").onclick=()=>mv(-1);$("#cn").onclick=()=>mv(1);
   $$("[data-day]").forEach(b=>b.onclick=()=>{calSel=b.dataset.day;render()});
   bindRows($("#v-cal"));
