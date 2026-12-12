@@ -223,6 +223,43 @@ test("pay periods and location hours are unchanged", () => {
   assert.strictEqual(api.legacyDefaultHours(legacy), true);
   assert.strictEqual(api.clearLegacyDefaultHours([legacy]), 1);
   assert.strictEqual(legacy.hours, "");
+  const schedule = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8"));
+  const flyers = ["nhl-2026-11-17-337", "nhl-2026-11-28-423", "nhl-2026-12-03-452", "nhl-2026-12-11-511"];
+  for (const id of flyers) {
+    const g = schedule.games.find(x => x.id === id);
+    assert.strictEqual(g.remote, false, id);
+    const shift = api.gameToShift(g);
+    assert.strictEqual(shift.mode, "In-person");
+    assert.strictEqual(shift.hours, "");
+    assert.strictEqual(api.hoursOf(shift), 5);
+    assert.strictEqual(api.grossOf(shift, api.DEF_SET), 145);
+  }
+  assert.strictEqual(schedule.games.find(g => g.id === "nhl-2026-12-12-516").remote, true);
+  assert.strictEqual(schedule.games.find(g => g.id === "nhl-2026-11-05-ANA-EDM").remote, true);
+  const saved = [
+    { id: "nhl-2026-11-17-337", mode: "Remote", hours: "", end: "", away: "BUF", home: "PHI", notes: "keep me" },
+    { id: "2026020423", mode: "Remote", hours: "4.5", end: "23:00", away: "NYI", home: "PHI" },
+    { id: "nhl-2026-12-03-452", mode: "Remote", hours: "", away: "NYI", home: "PHI" },
+    { id: "nhl-2026-12-11-511", mode: "In-person", hours: "", away: "CGY", home: "PHI" },
+    { id: "nhl-2026-12-12-516", mode: "Remote", hours: "", away: "PIT", home: "TBL" },
+    { id: "s-user", mode: "Remote", hours: "6", away: "DET", home: "PHI", notes: "typed" }
+  ];
+  const before = saved.length;
+  assert.strictEqual(api.markFlyersInPerson(saved), 3);
+  assert.strictEqual(saved.length, before);
+  assert.strictEqual(saved[0].mode, "In-person");
+  assert.strictEqual(saved[0].hours, "");
+  assert.strictEqual(saved[0].notes, "keep me");
+  assert.strictEqual(api.hoursOf(saved[0]), 5);
+  assert.strictEqual(saved[1].mode, "In-person");
+  assert.strictEqual(saved[1].hours, "4.5");
+  assert.strictEqual(saved[1].end, "23:00");
+  assert.strictEqual(api.grossOf(saved[1], api.DEF_SET), 4.5 * 29);
+  assert.strictEqual(saved[2].mode, "In-person");
+  assert.strictEqual(saved[4].mode, "Remote");
+  assert.strictEqual(saved[5].mode, "Remote");
+  assert.strictEqual(saved[5].hours, "6");
+  assert.strictEqual(api.markFlyersInPerson(saved), 0);
 });
 
 if (failed) {
