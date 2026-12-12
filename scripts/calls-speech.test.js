@@ -29,6 +29,11 @@ test("overtime takeaway and thumbs down is a red X", () => {
 test("time first", () => {
   eq("12:46 period 1 hooking red X", { period: "1", time: "12:46", type: "penalty", call: "x", note: "hooking" });
 });
+test("digits-only clocks normalize to MM:SS", () => {
+  eq("1136 period 1 hooking red X", { period: "1", time: "11:36", type: "penalty", call: "x", note: "hooking" });
+  eq("936 first period goal thumbs up", { period: "1", time: "09:36", type: "goal", call: "up", note: "" });
+  eq("red X 1136 period 1 hooking", { period: "1", time: "11:36", type: "penalty", call: "x", note: "hooking" });
+});
 test("call first", () => {
   eq("red X 12:46 period 1 hooking", { period: "1", time: "12:46", type: "penalty", call: "x", note: "hooking" });
   eq("thumbs up period two 4 32 shot on goal", { period: "2", time: "04:32", type: "shot-on-goal", call: "up", note: "" });

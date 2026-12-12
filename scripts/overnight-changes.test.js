@@ -174,6 +174,39 @@ test("normalize keeps the fields the diff compares", () => {
   assert.strictEqual(Audit.normalizePlay({ typeDescKey: "period-start", periodDescriptor: { number: 1 }, timeInPeriod: "00:00" }, roster, {}), null);
 });
 
+test("clock typing inserts the colon and digits-only times match", () => {
+  const type = digits => digits.split("").reduce((prev, ch) => Audit.formatClockTyping(prev + ch, prev), "");
+  assert.strictEqual(type("1"), "1");
+  assert.strictEqual(type("113"), "1:13");
+  assert.strictEqual(type("1136"), "11:36");
+  assert.strictEqual(type("11360"), "11:36");
+  assert.strictEqual(Audit.formatClockTyping("11:3", "11:36"), "1:13");
+  assert.strictEqual(Audit.formatClockTyping("1:1", "1:13"), "11");
+  assert.strictEqual(Audit.formatClockTyping("1", "11"), "1");
+  assert.strictEqual(Audit.formatClockTyping("", "1"), "");
+  assert.strictEqual(Audit.formatClockTyping("113", "1:13"), "11");
+  assert.strictEqual(Audit.normClock("1136"), "11:36");
+  assert.strictEqual(Audit.normClock("936"), "09:36");
+  assert.strictEqual(Audit.normClock("11:36"), "11:36");
+  assert.strictEqual(Audit.normClock("1:13"), "01:13");
+  assert.strictEqual(Audit.normClock("9:36"), "09:36");
+  assert.strictEqual(Audit.normClock("20:00"), "20:00");
+  assert.strictEqual(Audit.normClock("36"), "00:36");
+  assert.strictEqual(Audit.normClock("31:00"), null);
+  assert.strictEqual(Audit.normClock("11:60"), null);
+  assert.strictEqual(Audit.clockSeconds("1136"), 11 * 60 + 36);
+  assert.strictEqual(Audit.clockSeconds("936"), 9 * 60 + 36);
+  assert.strictEqual(Audit.clockSeconds("11:06"), 666);
+  const change = { period: 1, periodType: "REG", time: "11:36", type: "penalty", before: { time: "11:36", type: "penalty" }, after: null };
+  const hits = Audit.matchCalls(change, [
+    { id: "digits", period: "1", time: "1136", type: "penalty", call: "x" },
+    { id: "short", period: "1", time: "936", type: "penalty", call: "up" },
+    { id: "saved", period: "1", time: "11:36", type: "penalty", call: "yes" },
+    { id: "far", period: "1", time: "1200", type: "penalty", call: "x" }
+  ]);
+  assert.deepStrictEqual(hits.map(c => c.id), ["digits", "saved"]);
+});
+
 test("clock and ET labels", () => {
   assert.strictEqual(Audit.clockSeconds("11:06"), 666);
   assert.strictEqual(Audit.periodKey("OT"), "OT");
