@@ -80,12 +80,9 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 .cal .cg .mu{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal .cg .rl{font-size:9px;font-weight:800}
 .cal .cg.w{color:#fff}.cal .cg.u{color:#f3f3f3}
-.cal .d.rem{background:#6e2228}
-.cal .d.rem.done{background:#c42a24}
-.cal .d.fly{background:#8a4a10}
-.cal .d.fly.done{background:#d06800}
-.cal .d.mix{background:linear-gradient(#6e2228 50%,#8a4a10 50%)}
-.cal .d.mix.done{background:linear-gradient(#c42a24 50%,#d06800 50%)}
+.cal .d.rem{background:#c42a24}
+.cal .d.fly{background:#d06800}
+.cal .d.mix{background:linear-gradient(#c42a24 50%,#d06800 50%)}
 .cal .d.t{box-shadow:inset 0 0 0 1px #fff}
 .cal .d.sel{box-shadow:inset 0 0 0 2px #fff;color:#fff}
 .cal .d.sel:not(.rem):not(.fly):not(.mix){background:#fff;color:#000}
@@ -164,6 +161,9 @@ function isFlyersInPersonId(id){id=String(id||"");return !!FLYERS_IN_PERSON[id]|
 // One-time correction. Updates location on those ids only. Does not add, delete, or rewrite any other shift.
 // Blank hours follow the in-person default (5h). A number the user entered stays, so that pay stays put.
 function markFlyersInPerson(list){let n=0;for(const s of list||[]){if(!s||!isFlyersInPersonId(s.id))continue;if(s.mode!=="In-person"){s.mode="In-person";n++}}return n}
+// Every game at Philadelphia is in person, including ones saved earlier as remote. Typed hours stay.
+function isPhiHome(g){return String(g&&g.home||"").toUpperCase()==="PHI"}
+function markPhiHomeInPerson(list){let n=0;for(const s of list||[]){if(!isPhiHome(s))continue;if(s.mode!=="In-person"){s.mode="In-person";n++}}return n}
 const grossOf=(s,set)=>hoursOf(s)*(s.rate!=null&&s.rate!==""?+s.rate:set.rate);
 // Days 1..split are paid on the 30th of that month (last day in Feb). Days after the split through month-end are paid on the 15th of the NEXT month.
 // Dec 15 pays Nov 16–Nov 30. Dec 30 pays Dec 1–Dec 15. A shift on the 15th is in the early window; the 31st is paid on the 15th of the next month. Dec 16–31 pay Jan 15.
@@ -219,7 +219,7 @@ function nextGame(shifts,todayStr){return shifts.filter(s=>s.status!=="worked"&&
 function canonPos(p){if(p==="SA-V")return"SAV";if(p==="SA-H")return"SAH";return p==null?"":String(p)}
 function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SAH":r.includes("visitor")||r.includes("away")?"SAV":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("spotter"))return"Spotter";if(r.includes("scor"))return"Scorer";return"Other"}
 // Logged `hours` are kept. estHours was the old flat 3h guess and is not copied, so a blank hours field follows location.
-function gameToShift(g){const mode=g.remote===false?"In-person":"Remote";
+function gameToShift(g){const mode=isPhiHome(g)||g.remote===false?"In-person":"Remote";
  return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,notes:""}}
 // Imported games used to store a generated note (start time, hours estimate, role, game number). That is not something the user typed.
 function userNote(notes){
@@ -239,7 +239,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -254,6 +254,8 @@ if(!shifts){shifts=[
 if(!set.legacyHoursCleared){clearLegacyDefaultHours(shifts);set.legacyHoursCleared=true}
 // One-time: Nov 17, Nov 28, Dec 3, and Dec 11 were Flyers games in person. Do not repeat, so a later edit sticks.
 if(!set.flyersInPersonFixed){markFlyersInPerson(shifts);set.flyersInPersonFixed=true}
+// One-time: any saved game with home PHI is a Flyers shift in person. Later edits are left alone.
+if(!set.phiHomeInPersonFixed){markPhiHomeInPerson(shifts);set.phiHomeInPersonFixed=true}
 {let posChanged=false;for(const s of shifts){const n=canonPos(s.position);if(n!==s.position){s.position=n;posChanged=true}}
  const next=[];for(const p of set.positions||[]){const n=canonPos(p);if(n&&!next.includes(n))next.push(n)}
  if(!next.includes("SAH"))next.splice(Math.min(1,next.length),0,"SAH");
@@ -281,7 +283,7 @@ const netLine=g=>"",aside=()=>set.payType==="1099"?"Set aside":"Est. taxes",
  DISC='<div class="sub" style="text-align:center;font-size:11px;margin-top:6px">Estimate only, not tax advice</div>';
 // shift row with swipe-left to reveal Edit/Delete; tap the row toggles it too
 function shiftRow(s,accent){const note=userNote(s.notes);const act=s.status!="worked"?`<button class="chip pri" data-w="${esc(s.id)}">Worked</button>`:`<button class="chip" data-u="${esc(s.id)}">Undo</button>`;
- const edge=accent?(s.mode==="In-person"?" fly":" rem"):"";
+ const edge=accent?(s.mode==="In-person"||isPhiHome(s)?" fly":" rem"):"";
  return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
  <div class="swf ${s.status=="worked"?"w":"u"}${edge}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
  <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(canonPos(s.position))} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>${act}</div>
@@ -568,12 +570,12 @@ function render(){
   for(let i=0;i<first;i++)cells+="<div></div>";
   for(let d=1;d<=nd;d++){const k=`${y}-${pad(m)}-${pad(d)}`,ss=(by[k]||[]).slice().sort((a,b)=>(a.start||"").localeCompare(b.start||"")),isPay=d==15||d==secondPay(y,m-1);
    const games=ss.slice(0,2).map(s=>`<span class="cg ${s.status=="worked"?"w":"u"}"><span class="mu">${esc((s.away||"—")+"@"+(s.home||"—"))}</span><span class="rl">${esc(canonPos(s.position))}</span></span>`).join("")+(ss.length>2?`<span class="cg u">+${ss.length-2}</span>`:"");
-   const fly=ss.some(s=>s.mode==="In-person"),rem=ss.some(s=>s.mode!=="In-person");
+   const flyers=s=>s.mode==="In-person"||isPhiHome(s);
+   const fly=ss.some(flyers),rem=ss.some(s=>!flyers(s));
    const tone=!ss.length?"":fly&&rem?" mix":fly?" fly":" rem";
-   const done=ss.length&&ss.every(s=>s.status==="worked")?" done":"";
    const kind=fly&&rem?"Flyers and remote":fly?"Flyers":rem?"remote":"";
    const label=k+(ss.length?(", "+ss.map(s=>(s.away||"")+"@"+(s.home||"")+" "+canonPos(s.position)).join(", ")):"")+(kind?", "+kind:"")+(isPay?", payday":"");
-   cells+=`<button class="d${tone}${done}${k==tod?" t":""}${k==calSel?" sel":""}" data-day="${k}" aria-label="${esc(label)}"><span class="dn"><span>${d}</span>${isPay?'<span class="pd">$</span>':""}</span>${games}</button>`}
+   cells+=`<button class="d${tone}${k==tod?" t":""}${k==calSel?" sel":""}" data-day="${k}" aria-label="${esc(label)}"><span class="dn"><span>${d}</span>${isPay?'<span class="pd">$</span>':""}</span>${games}</button>`}
   const sel=(calSel&&by[calSel]||[]).slice().sort((a,b)=>(a.start||"").localeCompare(b.start||""));
   $("#v-cal").innerHTML=`<div class="card calwrap"><div class="row" style="margin-bottom:6px"><button class="icb" style="flex:0 0 40px" id="cp" aria-label="Previous month">‹</button><b style="text-align:center;font-size:17px">${new Date(y,m-1,1).toLocaleDateString(undefined,{month:"long",year:"numeric"})}</b><button class="icb" style="flex:0 0 40px" id="cn" aria-label="Next month">›</button></div>
   <div class="cal">${cells}</div><div class="sub" style="margin-top:8px"><i class="k rem"></i>remote &nbsp; <i class="k fly"></i>Flyers &nbsp; $ payday</div></div>
@@ -604,7 +606,8 @@ function render(){
   $("#m-i").onclick=()=>{mode="In-person";$("#m-i").classList.add("on");$("#m-r").classList.remove("on");calc()};
   $("#s-u").onclick=()=>{st="upcoming";$("#s-u").classList.add("on");$("#s-w").classList.remove("on")};
   $("#s-w").onclick=()=>{st="worked";$("#s-w").classList.add("on");$("#s-u").classList.remove("on")};
-  $("#f-save").onclick=()=>{const o=Object.assign({},s,{id:s.id||("s"+Date.now()),date:$("#f-date").value,away:$("#f-away").value,home:$("#f-home").value,position:$("#f-pos").value,mode,start:$("#f-start").value,end:$("#f-end").value,hours:$("#f-hours").value,status:st,confirm:$("#f-conf").checked,notes:$("#f-notes").value});
+  $("#f-home").onchange=()=>{if($("#f-home").value==="PHI"){$("#m-i").click()}};
+  $("#f-save").onclick=()=>{if($("#f-home").value==="PHI")mode="In-person";const o=Object.assign({},s,{id:s.id||("s"+Date.now()),date:$("#f-date").value,away:$("#f-away").value,home:$("#f-home").value,position:$("#f-pos").value,mode,start:$("#f-start").value,end:$("#f-end").value,hours:$("#f-hours").value,status:st,confirm:$("#f-conf").checked,notes:$("#f-notes").value});
    if(!o.date)return alert("Date required");const i=shifts.findIndex(x=>x.id==o.id);i>=0?shifts[i]=o:shifts.push(o);save();filt=st;show("shifts")};
   if(editId)$("#f-del").onclick=()=>{if(confirm("Delete this shift?")){shifts=shifts.filter(x=>x.id!=editId);save();show("shifts")}};
  }
