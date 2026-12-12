@@ -261,6 +261,7 @@ function chartSVG(mode){
  return g+`<rect x="${P}" y="${H+22}" width="9" height="9" rx="2" fill="#fff"/><text x="${P+14}" y="${H+30}" fill="#999" font-size="10">Worked</text><rect x="${P+70}" y="${H+22}" width="9" height="9" rx="2" fill="none" stroke="#888" stroke-dasharray="2 2"/><text x="${P+84}" y="${H+30}" fill="#999" font-size="10">Planned</text></svg>`}
 let statsOpen=false,auditKey=null,auditIndex=null,auditDiffs={};
 let auditSeen=JSON.parse(localStorage.getItem("gt_audit_seen")||"{}");
+let scheduleGames=[],rolePatterns=null;
 let calls=JSON.parse(localStorage.getItem("gt_calls")||"{}");
 const saveCalls=()=>localStorage.setItem("gt_calls",JSON.stringify(calls));
 const CALL_LABEL={up:"Thumbs up",x:"Red X",yes:"50/50 yes",no:"50/50 no"};
@@ -276,6 +277,8 @@ function findAudit(key){
     const id=String(key).slice(6);
     const fromIndex=games.find(g=>g.scheduleId===id);
     if(fromIndex)return fromIndex;
+    const sched=scheduleGames.find(g=>g.id===id);
+    if(sched)return {scheduleId:sched.id,date:sched.date,away:sched.away,home:sched.home,role:sched.role,status:"pending",sample:false,counts:null,headline:"",gameId:null};
     const s=shifts.find(x=>x.id===id);
     if(!s)return null;
     return {scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:s.position,status:"pending",sample:false,counts:null,headline:"",gameId:null};
@@ -301,11 +304,10 @@ function auditCards(){
   const cards=games.filter(g=>!g.date||g.date>=oldest);
   cards.forEach(g=>{if(g.scheduleId)seen[g.scheduleId]=1});
   if(window.Audit){
-    const tod=today(),newest=Audit.addDays(tod,1),soon=Audit.addDays(tod,-2);
-    shifts.forEach(s=>{
-      if(!Audit.positionTracked(s.position)||seen[s.id]||!s.date)return;
-      if(s.date>newest||s.date<soon)return;
-      cards.push({scheduleId:s.id,date:s.date,away:s.away,home:s.home,role:s.position,status:"pending",sample:false,counts:null,headline:"",gameId:null});
+    const patterns=rolePatterns||Audit.DEFAULT_ROLE_PATTERNS;
+    Audit.overnightScheduleGames(scheduleGames,patterns,today(),2,1).forEach(g=>{
+      if(seen[g.id])return;
+      cards.push({scheduleId:g.id,date:g.date,away:g.away,home:g.home,role:g.role,status:"pending",sample:false,counts:null,headline:"",gameId:null});
     });
   }
   cards.sort((a,b)=>String(b.date).localeCompare(String(a.date))||((b.gameId||0)-(a.gameId||0)));
@@ -387,7 +389,11 @@ function renderAudit(){
 }
 function loadAudits(){
   if(typeof fetch!=="function")return;
-  fetch("audits/index.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditIndex=d;if(view==="dash"||view==="audit")render()}).catch(()=>{if(!auditIndex)auditIndex={games:[]};if(view==="dash"||view==="audit")render()});
+  const paint=()=>{if(view==="dash"||view==="audit")render()};
+  const cfg=fetch("audits/config.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{rolePatterns=(c&&c.trackedRolePatterns)||null}).catch(()=>{});
+  const sched=fetch("schedule.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{scheduleGames=(d&&d.games)||[]}).catch(()=>{});
+  const idx=fetch("audits/index.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditIndex=d}).catch(()=>{if(!auditIndex)auditIndex={games:[]}});
+  Promise.all([cfg,sched,idx]).then(paint);
 }
 function render(){
  paintAuditDot();

@@ -11,6 +11,24 @@ function test(name, fn) {
   catch (e) { failed++; console.error("FAIL " + name + "\n" + (e && e.stack || e)); }
 }
 
+test("the overnight list uses the workflow role patterns", () => {
+  const patterns = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/audits/config.json"), "utf8")).trackedRolePatterns;
+  const schedule = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/schedule.json"), "utf8"));
+  const spotter = { id: "sav-in-window", date: "2026-12-12", away: "PIT", home: "TBL", role: "Spotter & Video (SAV)" };
+  const other = { id: "pa-announcer", date: "2026-12-12", away: "NYR", home: "PHI", role: "Public address" };
+  const shot = schedule.games.find(g => g.id === "nhl-2026-12-12-516");
+  const analyst = schedule.games.find(g => g.id === "nhl-2026-12-11-511");
+  assert.strictEqual(shot.role, "Central Scorer - Shot Attempts - Visitor");
+  assert.strictEqual(Audit.roleTracked(spotter.role, patterns), false);
+  assert.strictEqual(Audit.roleTracked(shot.role, patterns), true);
+  assert.strictEqual(Audit.roleTracked(analyst.role, patterns), true);
+  const rows = Audit.overnightScheduleGames([spotter, other, shot, analyst], patterns, "2026-12-11", 2, 1);
+  assert.deepStrictEqual(rows.map(g => g.id), [shot.id, analyst.id]);
+  const savOnSchedule = schedule.games.filter(g => /spotter|sav/i.test(g.role));
+  assert.ok(savOnSchedule.length >= 1);
+  savOnSchedule.forEach(g => assert.strictEqual(Audit.roleTracked(g.role, patterns), false, g.role));
+});
+
 test("the sample game stays out of the list unless asked for", () => {
   const sample = { gameId: 2026020499, sample: true, away: "EDM", home: "BUF" };
   const real = { gameId: 2026020511, sample: false, away: "CGY", home: "PHI" };

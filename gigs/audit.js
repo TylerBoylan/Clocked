@@ -56,6 +56,14 @@
     if (!r) return false;
     return (patterns || DEFAULT_ROLE_PATTERNS).some(p => r.includes(String(p).toLowerCase()));
   }
+  // Same role rule as the snapshot job. Date window is today, a couple of days back, and tomorrow.
+  function overnightScheduleGames(games, patterns, today, lookbackDays, aheadDays) {
+    const back = lookbackDays == null ? 2 : lookbackDays;
+    const ahead = aheadDays == null ? 1 : aheadDays;
+    const oldest = addDays(today, -back);
+    const newest = addDays(today, ahead);
+    return (games || []).filter(g => g && g.date && g.date >= oldest && g.date <= newest && roleTracked(g.role, patterns));
+  }
   function positionTracked(position) {
     return TRACKED_POSITIONS.indexOf(position) >= 0;
   }
@@ -525,7 +533,7 @@
 
   return {
     DEFAULT_ROLE_PATTERNS, TRACKED_POSITIONS, FINAL_STATES, CALL_TOLERANCE_SEC,
-    listedGame, roleTracked, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
+    listedGame, roleTracked, overnightScheduleGames, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
     typeLabel, periodLabel, periodKey, clockSeconds, labelize,
     normalizePlay, normalizeGame, rosterIndex, teamIndex,
     diffEvents, countChanges, headline, compareEvents, matchCalls, viewRank, buildSampleEvents,
