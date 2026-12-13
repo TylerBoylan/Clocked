@@ -327,12 +327,15 @@ test("pay periods and location hours are unchanged", () => {
   const dec16shift = api.gameToShift(dec16);
   assert.strictEqual(dec16shift.gameTime, "19:30");
   assert.strictEqual(dec16shift.start, "17:30");
+  assert.strictEqual(api.shownTime(dec16shift), "19:30");
+  assert.strictEqual(api.shownTime({ start: "18:00" }), "18:00");
   assert.strictEqual(api.hoursOf(dec16shift), 5);
   assert.strictEqual(api.grossOf(dec16shift, api.DEF_SET), 145);
   const remote7 = api.gameToShift({ id: "remote-7", date: "2026-12-01", time: "19:00", away: "FLA", home: "NYI", role: "Central Scorer - Event Analyst", remote: true, needsConfirm: true });
   assert.strictEqual(remote7.mode, "Remote");
   assert.strictEqual(remote7.start, "18:00");
   assert.strictEqual(remote7.gameTime, "19:00");
+  assert.strictEqual(api.shownTime(remote7), "19:00");
   assert.strictEqual(api.hoursOf(remote7), 4);
   assert.strictEqual(api.grossOf(remote7, api.DEF_SET), 116);
   assert.strictEqual(api.clockInFromGame("19:30", "In-person"), "17:30");

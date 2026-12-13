@@ -169,6 +169,8 @@ function fmtHM(mins){mins=((mins%1440)+1440)%1440;return pad(Math.floor(mins/60)
 function sameClock(a,b){const x=hm(a),y=hm(b);return x!=null&&x===y}
 // In-person clock-in is 2 hours before puck drop. Remote is 1 hour before.
 function clockInFromGame(gameTime,mode){const m=hm(gameTime);if(m==null)return"";return fmtHM(m-(mode==="In-person"?120:60))}
+// Cards and lists show puck drop. The edit form Start field is the only place that shows clock-in.
+function shownTime(s){if(s&&hm(s.gameTime)!=null)return fmtHM(hm(s.gameTime));return (s&&s.start)||""}
 // Upcoming shifts still stored at puck drop move to the clock-in. Worked shifts stay. A hand-edited start stays.
 // When hours are blank and an end exists, the end moves by the same amount so the span, and pay, stay put.
 function markClockInOffset(list,games){
@@ -265,7 +267,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson,clockInFromGame,sameClock,markClockInOffset};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson,clockInFromGame,sameClock,markClockInOffset,shownTime};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -312,7 +314,7 @@ function shiftRow(s,accent){const note=userNote(s.notes);const act=s.status!="wo
  const edge=accent?(s.mode==="In-person"||isPhiHome(s)?" fly":" rem"):"";
  return `<div class="swr" data-id="${esc(s.id)}"><div class="swa"><button class="ed" data-e="${esc(s.id)}">Edit</button><button class="dl" data-d="${esc(s.id)}">Delete</button></div>
  <div class="swf ${s.status=="worked"?"w":"u"}${edge}" role="button" tabindex="0" aria-label="Shift actions"><div class="row"><div style="flex:3">${matchup(s)}</div><b style="text-align:right;flex:0 0 auto">${money(grossOf(s,set))}</b></div>
- <div class="smeta"><div class="sub">${fmtS(s.date)}${s.start?" · "+t12(s.start):""} · ${esc(canonPos(s.position))} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>${act}</div>
+ <div class="smeta"><div class="sub">${fmtS(s.date)}${shownTime(s)?" · "+t12(shownTime(s)):""} · ${esc(canonPos(s.position))} · ${hrs(hoursOf(s))} · pays ${fmtPay(periodFor(s.date,set).payday)}</div>${act}</div>
  ${note?`<div class="sub" style="margin-top:2px">${esc(note)}</div>`:""}</div></div>`}
 function bindRows(root){
  root.querySelectorAll(".swr").forEach(w=>{const f=w.querySelector(".swf"),W=160;let x0=0,y0=0,dx=0,drag=false,open=false,lock=null;
@@ -571,7 +573,7 @@ function render(){
   $("#v-dash").innerHTML=`<div class="card hero"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><div><div class="sub" style="font-size:10px;letter-spacing:1px">NEXT PAYDAY · ${fmtD(T.nextPayday)}</div><div class="sub" style="font-size:11px">Shifts ${cov.start.slice(5)}–${cov.end.slice(5)}</div><div class="big">${money(T.nextPay.g)}</div></div><div class="sub" style="font-size:11px;text-align:right">${T.nextPay.n} shift(s) · ${hrs(T.nextPay.h)}<br>worked ${money(T.nextPayWorked.g)}</div></div>
   <div class="hl">${heroTax(T.nextPay.g)}</div><div class="sub" style="font-size:9px;opacity:.7;margin-top:1px">Estimate only, not tax advice</div></div>
   <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>Upcoming games</h2>${ups.length>6?'<a href="#" id="seeall" class="sub" style="font-size:12px;color:#fff">See all ('+ups.length+') ›</a>':""}</div>${ups.length?ups.slice(0,6).map(ng=>`<div class="card ngc" data-ng="${esc(ng.id)}" style="cursor:pointer"><div class="match"><div class="side">${logo(ng.away,1)}<span>${esc(ng.away||"—")}</span></div><div class="at">@</div><div class="side">${logo(ng.home,1)}<span>${esc(ng.home||"—")}</span></div></div>
-   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${ng.start?" · "+t12(ng.start):""}</div><div class="sub">${esc(canonPos(ng.position))} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}</div></div><div style="text-align:right"><div class="pay" style="font-size:18px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div></div>`).join(""):'<div class="card sub">No upcoming games</div>'}
+   <div class="row"><div><div style="font-weight:600;white-space:nowrap">${fmtS(ng.date)}${shownTime(ng)?" · "+t12(shownTime(ng)):""}</div><div class="sub">${esc(canonPos(ng.position))} · ${hrs(hoursOf(ng))} · pays ${fmtPay(periodFor(ng.date,set).payday)}</div></div><div style="text-align:right"><div class="pay" style="font-size:18px;font-weight:700">${money(grossOf(ng,set))}</div><div class="sub">est. pay</div></div></div></div>`).join(""):'<div class="card sub">No upcoming games</div>'}
   <div class="card stt" id="stt" role="button" tabindex="0" aria-expanded="${statsOpen}"><span style="font-weight:600">Stats <span class="chev">${statsOpen?"⌄":"›"}</span></span><span class="sub">This month <b style="color:#fff">${money(T.month.g)}</b></span></div>
   <div id="stx" style="display:${statsOpen?"block":"none"}"><div class="card sl">
   <div class="srow"><div><div>This period (${T.periodInfo.start.slice(5)}–${T.periodInfo.end.slice(5)})</div><div class="sub">${hrs(T.period.h)} · ${T.period.n} games · pays ${fmtPay(T.periodInfo.payday)}</div></div><b>${money(T.period.g)}</b></div>
