@@ -164,6 +164,30 @@ function markFlyersInPerson(list){let n=0;for(const s of list||[]){if(!s||!isFly
 // Every game at Philadelphia is in person, including ones saved earlier as remote. Typed hours stay.
 function isPhiHome(g){return String(g&&g.home||"").toUpperCase()==="PHI"}
 function markPhiHomeInPerson(list){let n=0;for(const s of list||[]){if(!isPhiHome(s))continue;if(s.mode!=="In-person"){s.mode="In-person";n++}}return n}
+function hm(t){const m=String(t||"").trim().match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null}
+function fmtHM(mins){mins=((mins%1440)+1440)%1440;return pad(Math.floor(mins/60))+":"+pad(mins%60)}
+function sameClock(a,b){const x=hm(a),y=hm(b);return x!=null&&x===y}
+// In-person clock-in is 2 hours before puck drop. Remote is 1 hour before.
+function clockInFromGame(gameTime,mode){const m=hm(gameTime);if(m==null)return"";return fmtHM(m-(mode==="In-person"?120:60))}
+// Upcoming shifts still stored at puck drop move to the clock-in. Worked shifts stay. A hand-edited start stays.
+// When hours are blank and an end exists, the end moves by the same amount so the span, and pay, stay put.
+function markClockInOffset(list,games){
+  const byId={},byKey={};
+  (games||[]).forEach(g=>{if(!g)return;if(g.id)byId[g.id]=g;const k=(g.date||"")+"|"+(g.away||"")+"|"+(g.home||"");if(!byKey[k])byKey[k]=g});
+  let n=0;
+  for(const s of list||[]){
+    if(!s||s.status==="worked")continue;
+    const g=byId[s.id]||byKey[(s.date||"")+"|"+(s.away||"")+"|"+(s.home||"")];
+    const gameTime=s.gameTime||(g&&(g.time||g.start))||"";
+    if(!gameTime||hm(gameTime)==null)continue;
+    if(!s.gameTime)s.gameTime=fmtHM(hm(gameTime));
+    if(!sameClock(s.start,gameTime))continue;
+    const next=clockInFromGame(gameTime,s.mode);
+    if(s.end&&hm(s.end)!=null&&(s.hours===""||s.hours==null||isNaN(+s.hours)))s.end=fmtHM(hm(s.end)-(hm(gameTime)-hm(next)));
+    s.start=next;n++;
+  }
+  return n;
+}
 const grossOf=(s,set)=>hoursOf(s)*(s.rate!=null&&s.rate!==""?+s.rate:set.rate);
 // Days 1..split are paid on the 30th of that month (last day in Feb). Days after the split through month-end are paid on the 15th of the NEXT month.
 // Dec 15 pays Nov 16–Nov 30. Dec 30 pays Dec 1–Dec 15. A shift on the 15th is in the early window; the 31st is paid on the 15th of the next month. Dec 16–31 pay Jan 15.
@@ -201,7 +225,7 @@ function totals(shifts,set,todayStr){
     all:sum(worked,set,()=>true),upcoming:sum(shifts,set,s=>s.status!=="worked"),byPos,seasonRange:sr};
 }
 function csvEsc(v){v=v==null?"":String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
-const COLS=["id","date","away","home","position","mode","start","end","hours","rate","status","confirm","notes"];
+const COLS=["id","date","away","home","position","mode","start","end","hours","rate","status","confirm","notes","gameTime"];
 function toCSV(shifts){return[COLS.join(",")].concat(shifts.map(s=>COLS.map(c=>csvEsc(s[c])).join(","))).join("\n")}
 function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
@@ -220,7 +244,9 @@ function canonPos(p){if(p==="SA-V")return"SAV";if(p==="SA-H")return"SAH";return 
 function posFor(role){const r=(role||"").toLowerCase();if(r.includes("shot attempts"))return r.includes("home")?"SAH":r.includes("visitor")||r.includes("away")?"SAV":"SA";if(r.includes("event analyst"))return"EA";if(r.includes("video")||r.includes("spotter"))return"Spotter";if(r.includes("scor"))return"Scorer";return"Other"}
 // Logged `hours` are kept. estHours was the old flat 3h guess and is not copied, so a blank hours field follows location.
 function gameToShift(g){const mode=isPhiHome(g)||g.remote===false?"In-person":"Remote";
- return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start:g.start||g.time||"",end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:g.status==="worked"?"worked":"upcoming",confirm:g.needsConfirm!==false,notes:""}}
+ const gameTime=g.time||g.start||"",worked=g.status==="worked",hand=g.start&&g.time&&hm(g.start)!=null&&hm(g.start)!==hm(g.time);
+ const start=worked?(g.start||g.time||""):(hand?g.start:(gameTime?clockInFromGame(gameTime,mode):""));
+ return{id:g.id,date:g.date,away:g.away,home:g.home,position:posFor(g.role),mode,start,end:g.end||"",hours:g.hours!=null&&g.hours!==""?String(g.hours):"",status:worked?"worked":"upcoming",confirm:g.needsConfirm!==false,notes:"",gameTime:gameTime&&hm(gameTime)!=null?fmtHM(hm(gameTime)):""}}
 // Imported games used to store a generated note (start time, hours estimate, role, game number). That is not something the user typed.
 function userNote(notes){
   const raw=String(notes||"").replace(/\s+/g," ").trim();
@@ -239,7 +265,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson,clockInFromGame,sameClock,markClockInOffset};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -608,8 +634,9 @@ function render(){
   let mode=s.mode,st=s.status;
   const calc=()=>{const h=hoursOf({hours:$("#f-hours").value,start:$("#f-start").value,end:$("#f-end").value,mode});const d=$("#f-date").value;const pay=/^\d{4}-\d{2}-\d{2}$/.test(d)?periodFor(d,set).payday:"";$("#f-calc").textContent=`${hrs(h)} × ${money(+set.rate)} = ${money(h*set.rate)} gross${pay?" · pays "+fmtPay(pay):""}${netLine(h*set.rate)}`};
   ["#f-hours","#f-start","#f-end","#f-date"].forEach(i=>{$(i).oninput=calc;$(i).onchange=calc});calc();
-  $("#m-r").onclick=()=>{mode="Remote";$("#m-r").classList.add("on");$("#m-i").classList.remove("on");calc()};
-  $("#m-i").onclick=()=>{mode="In-person";$("#m-i").classList.add("on");$("#m-r").classList.remove("on");calc()};
+  const retargetStart=(prev,next)=>{const gt=s.gameTime||"";if(!gt)return;const cur=$("#f-start").value;if(sameClock(cur,clockInFromGame(gt,prev))||sameClock(cur,gt))$("#f-start").value=clockInFromGame(gt,next)};
+  $("#m-r").onclick=()=>{const prev=mode;mode="Remote";$("#m-r").classList.add("on");$("#m-i").classList.remove("on");retargetStart(prev,"Remote");calc()};
+  $("#m-i").onclick=()=>{const prev=mode;mode="In-person";$("#m-i").classList.add("on");$("#m-r").classList.remove("on");retargetStart(prev,"In-person");calc()};
   $("#s-u").onclick=()=>{st="upcoming";$("#s-u").classList.add("on");$("#s-w").classList.remove("on")};
   $("#s-w").onclick=()=>{st="worked";$("#s-w").classList.add("on");$("#s-u").classList.remove("on")};
   $("#f-home").onchange=()=>{if($("#f-home").value==="PHI"){$("#m-i").click()}};
@@ -662,7 +689,9 @@ function render(){
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,.3)";document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 function syncSchedule(manual){if(typeof fetch!=="function")return Promise.resolve();
  return fetch("schedule.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
-  const r=mergeSchedule(shifts,imported,d&&d.games);shifts=r.shifts;imported=r.imported;
+  const games=(d&&d.games)||[];
+  if(!set.clockInOffsetFixed){markClockInOffset(shifts,games);set.clockInOffsetFixed=true}
+  const r=mergeSchedule(shifts,imported,games);shifts=r.shifts;imported=r.imported;
   for(const s of shifts)if(s.position&&!set.positions.includes(s.position))set.positions.push(s.position);
   set.lastSync=new Date().toISOString();save();render();
   if(r.added)toast(`Added ${r.added} game${r.added>1?"s":""}`);else if(manual)toast("Schedule up to date")}).catch(()=>{if(manual)toast("Sync failed – offline?")})}

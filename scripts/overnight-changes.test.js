@@ -324,6 +324,44 @@ test("pay periods and location hours are unchanged", () => {
   assert.strictEqual(phone[2].mode, "Remote");
   assert.strictEqual(phone[3].mode, "Remote");
   assert.strictEqual(api.markPhiHomeInPerson(phone), 0);
+  const dec16shift = api.gameToShift(dec16);
+  assert.strictEqual(dec16shift.gameTime, "19:30");
+  assert.strictEqual(dec16shift.start, "17:30");
+  assert.strictEqual(api.hoursOf(dec16shift), 5);
+  assert.strictEqual(api.grossOf(dec16shift, api.DEF_SET), 145);
+  const remote7 = api.gameToShift({ id: "remote-7", date: "2026-12-01", time: "19:00", away: "FLA", home: "NYI", role: "Central Scorer - Event Analyst", remote: true, needsConfirm: true });
+  assert.strictEqual(remote7.mode, "Remote");
+  assert.strictEqual(remote7.start, "18:00");
+  assert.strictEqual(remote7.gameTime, "19:00");
+  assert.strictEqual(api.hoursOf(remote7), 4);
+  assert.strictEqual(api.grossOf(remote7, api.DEF_SET), 116);
+  assert.strictEqual(api.clockInFromGame("19:30", "In-person"), "17:30");
+  assert.strictEqual(api.clockInFromGame("19:00", "Remote"), "18:00");
+  const worked = api.gameToShift(schedule.games.find(g => g.id === "nhl-2026-11-01-230"));
+  assert.strictEqual(worked.status, "worked");
+  assert.strictEqual(worked.start, "17:00");
+  assert.strictEqual(worked.hours, "4");
+  const pending = [
+    { id: "nhl-2026-12-16-547", date: "2026-12-16", away: "NYR", home: "PHI", mode: "In-person", start: "19:30", end: "", hours: "", status: "upcoming" },
+    { id: "remote-7", date: "2026-12-01", away: "FLA", home: "NYI", mode: "Remote", start: "19:00", end: "", hours: "", status: "upcoming" },
+    { id: "hand", date: "2026-12-18", away: "DET", home: "PHI", mode: "In-person", start: "16:00", end: "", hours: "", status: "upcoming" },
+    { id: "nhl-2026-11-01-230", date: "2026-11-01", away: "EDM", home: "NYR", mode: "Remote", start: "17:00", end: "21:00", hours: "4", status: "worked" },
+    { id: "span", date: "2026-12-06", away: "NSH", home: "STL", mode: "Remote", start: "17:00", end: "21:00", hours: "", status: "upcoming" }
+  ];
+  assert.strictEqual(api.markClockInOffset(pending, schedule.games), 3);
+  assert.strictEqual(pending[0].start, "17:30");
+  assert.strictEqual(pending[0].gameTime, "19:30");
+  assert.strictEqual(api.grossOf(pending[0], api.DEF_SET), 145);
+  assert.strictEqual(pending[1].start, "18:00");
+  assert.strictEqual(pending[1].gameTime, "19:00");
+  assert.strictEqual(api.grossOf(pending[1], api.DEF_SET), 116);
+  assert.strictEqual(pending[2].start, "16:00");
+  assert.strictEqual(pending[3].start, "17:00");
+  assert.strictEqual(pending[3].gameTime, undefined);
+  assert.strictEqual(pending[4].start, "16:00");
+  assert.strictEqual(pending[4].end, "20:00");
+  assert.strictEqual(api.hoursOf(pending[4]), 4);
+  assert.strictEqual(api.markClockInOffset(pending, schedule.games), 0);
   assert.ok(!/\.rem\.done\{background/.test(html));
   assert.ok(!/\.fly\.done\{background/.test(html));
   assert.ok(html.includes(".cal .d.rem{background:#c42a24}"));
