@@ -190,7 +190,7 @@ function parseSheet(raw) {
     // donut_hidden: comma-separated category names left out of Home's "Where it went" chart (row absent = default: Rent)
     if (lc(r[0]) === 'donut_hidden') st.settings.donutHide = str(r[1]).split(',').map(x => catByName(x.trim())).filter(Boolean).map(c => c.id).filter((v, i, a) => a.indexOf(v) === i);
   });
-  const mo = mk => st.months[mk] || (st.months[mk] = { budgets: {}, income: [], recurDone: {} });
+  const mo = mk => st.months[mk] || (st.months[mk] = { budgets: {}, income: [] });
   (raw.Budgets || []).forEach(r => { const mk = normMonth(r[0]), c = catByName(r[1]); if (!mk || !c) return; const m = mo(mk); if (m.budgets[c.id] == null) m.budgets[c.id] = r2(numOr(r[2])); });
   const sheetActual = {};
   (raw.Income || []).forEach(r => {
