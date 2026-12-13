@@ -1,7 +1,7 @@
 {
   "name": "Stacked · Budget",
   "short_name": "Stacked",
-  "description": "Private, offline budget tracker. Your data stays on your device.",
+  "description": "Private budget tracker. Syncs with your Google Sheet, or stays in this browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
