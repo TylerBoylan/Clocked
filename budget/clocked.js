@@ -58,6 +58,7 @@ function job2Expect(l, mk) {
     if (!s || !s.date || periodFor(s.date, c.set).payday !== payday) continue;
     gross += grossOf(s, c.set); hours += hoursOf(s); games++;
   }
+  if (!games) return null; // no shifts for this payday: caller keeps the line's planned amount
   const rec = c.pays && c.pays[payday];
   const paid = rec && isFinite(+rec.amount) ? r2c(rec.amount) : 0;
   return { payday, gross: r2c(gross), hours: r2c(hours), games, paid };
