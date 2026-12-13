@@ -1,18 +1,21 @@
 # Overnight play-by-play snapshots for Clocked.
 #
-# Why the old schedule never ran: the file is on main (the default branch),
-# the workflow is active, and a manual run succeeded. The YAML was valid, and
-# Actions is enabled. Two crons were listed, both at minute 15. The 23:15 UTC
-# cron (6:15 PM ET) had already passed for the day the file reached main, so
-# it has not had a slot yet. The other cron, "15 0-11 * * *", should have
-# fired every hour overnight and did not. GitHub delays and drops scheduled
-# runs when Actions is busy, and minute 15 is a crowded slot.
+# Scheduled runs have never been created for this repo. The first workflow
+# landed at 03:10 UTC on Dec 12 with "15 0-11 * * *", and none of the 04:15
+# through 11:15 UTC slots produced a run. GitHub delays new schedules and
+# drops runs when Actions is busy, especially on a crowded minute. The
+# follow-up switched to a timezone field and minute 17. That syntax is valid,
+# but its first slot was 23:17 UTC the same day, and the schedule actor is
+# whoever last edited the cron. A commit from an app does not keep the
+# schedule alive the way a write from the repo owner does.
 #
-# This file uses one cron, at minute 17, in America/New_York, from 6 PM
-# through 6 AM ET. A delayed run still counts: the script saves a baseline
-# any time the game is final before 6:00 AM ET, and the morning diff on the
-# first run at or after 6:00 AM ET. A second workflow,
-# overnight-changes-backup.yml, repeats the same job at minute 47.
+# These crons are plain UTC, at minute 17, with no timezone field. While New
+# York is on EST they are 6:17 PM through 6:17 AM ET. During EDT they run one
+# hour later, which is still inside the night window and still after 6:00 AM
+# ET for the last run. The backup workflow repeats the same hours at minute 47.
+# If a night is missed, the next run still saves the current feed instead of
+# leaving the game with no file. After this file is merged, disable and
+# re-enable the workflow in the Actions tab so the schedule actor is the owner.
 #
 # The job commits gigs/audits with the default GITHUB_TOKEN. No other secrets.
 # Settings → Actions → General → Workflow permissions → Read and write.
@@ -20,8 +23,8 @@ name: Overnight changes
 
 on:
   schedule:
-    - cron: "17 18-23,0-6 * * *"
-      timezone: America/New_York
+    - cron: "17 23 * * *"
+    - cron: "17 0-11 * * *"
   workflow_dispatch:
     inputs:
       mode:

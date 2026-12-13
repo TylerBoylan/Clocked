@@ -1,11 +1,11 @@
-# Backup for Overnight changes. Same job, 30 minutes later, so a dropped
-# :17 schedule still gets a :47 run. One cron only. See overnight-changes.yml.
+# Backup for Overnight changes. Same hours, minute 47 UTC, so a dropped :17
+# still gets a run. Plain UTC, no timezone field. See overnight-changes.yml.
 name: Overnight changes backup
 
 on:
   schedule:
-    - cron: "47 18-23,0-6 * * *"
-      timezone: America/New_York
+    - cron: "47 23 * * *"
+    - cron: "47 0-11 * * *"
   workflow_dispatch:
 
 permissions:

@@ -266,7 +266,9 @@ async function main() {
           baselineAtET: doc.capturedAtET,
           counts: null,
           headline: "",
-          message: "Baseline saved " + doc.capturedAtET + ". The morning diff is taken around 6–7 AM ET."
+          message: doc.late
+            ? "The game-night run never saved a baseline. This copy was taken " + doc.capturedAtET + ", after 6:00 AM ET, so it is not a pre-review snapshot and there is no overnight diff."
+            : "Baseline saved " + doc.capturedAtET + ". The morning diff is taken around 6–7 AM ET."
         });
       }
     }

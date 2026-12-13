@@ -70,7 +70,8 @@ test("baseline window ends at 6:00 AM ET the next day", () => {
   const base = { gameDate: "2026-12-10", final: true, hasBaseline: false, hasMorning: false, mode: "auto" };
   assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: night })).action, "baseline");
   assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: night, final: false })).action, "wait");
-  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning })).action, "missed-baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning })).action, "baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: { date: "2026-12-12", hour: 8, minute: 0 } })).action, "baseline");
   assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true })).action, "morning");
   assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true, hasMorning: true })).action, "done");
   assert.strictEqual(Audit.decideAction(Object.assign({}, base, { now: morning, hasBaseline: true, hasMorning: true, morningSample: true })).action, "morning");
