@@ -14,7 +14,7 @@ const TABS = {
   Categories: { cols: ['id', 'name', 'color', 'is_savings', 'sort'], key: r => str(r[0]) },
   Budgets: { cols: ['month', 'category', 'amount'], key: r => str(r[0]) + '|' + lc(r[1]) },
   Income: { cols: ['month', 'line', 'planned', 'actual', 'pay_date', 'hourly', 'hours'], key: r => str(r[0]) + '|' + lc(r[1]) },
-  Bills: { cols: ['id', 'name', 'amount', 'day', 'category', 'active', 'start_month', 'last_added_month'], key: r => str(r[0]) },
+  Bills: { cols: ['id', 'name', 'amount', 'day', 'category', 'active', 'start_month', 'last_added_month', 'split_paychecks'], key: r => str(r[0]) },
   Settings: { cols: ['key', 'value'], key: r => lc(r[0]) }
 };
 const TAB_ORDER = Object.keys(TABS);
@@ -137,6 +137,21 @@ async function ensureTabs() {
     r.replies.forEach((x, i) => SY.tabIds[missing[i]] = x.addSheet.properties.sheetId);
     await gapi(sidPath() + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data: missing.map(t => ({ range: t + '!A1', values: [TABS[t].cols] })) } });
   }
+  await ensureHeaders();
+}
+// Append new columns at the end of an existing header. A blank cell stays blank; readers treat that as off.
+async function ensureHeaders() {
+  const q = TAB_ORDER.map(t => 'ranges=' + encodeURIComponent(t + '!A1:' + colL(TABS[t].cols.length) + '1')).join('&');
+  const j = await gapi(sidPath() + '/values:batchGet?' + q);
+  const data = [];
+  TAB_ORDER.forEach((t, i) => {
+    const have = ((j.valueRanges && j.valueRanges[i] && j.valueRanges[i].values) || [[]])[0] || [];
+    const want = TABS[t].cols;
+    if (have.length >= want.length) return;
+    const prefixOk = want.slice(0, have.length).every((c, k) => !str(have[k]) || lc(have[k]) === lc(c));
+    if (prefixOk) data.push({ range: t + '!A1', values: [want] });
+  });
+  if (data.length) await gapi(sidPath() + '/values:batchUpdate', { method: 'POST', body: { valueInputOption: 'RAW', data } });
 }
 async function fetchAll() {
   if (!SY.tabIds) await ensureTabs();
@@ -166,9 +181,9 @@ function toRows(st) {
     Object.keys(st.months).sort().forEach(mk => {
       const m = st.months[mk];
       st.cats.forEach(c => { if (m.budgets[c.id] != null) put('Budgets', [mk, c.name, r2(+m.budgets[c.id] || 0)]); });
-      m.income.forEach(l => put('Income', [mk, l.name, r2(+l.planned || 0), byInc[mk + '|' + lc(l.name)] || 0, l.payDate || '', !!l.hourly, +l.hours || 0]));
+      m.income.forEach(l => { const fromTx = byInc[mk + '|' + lc(l.name)] || 0; put('Income', [mk, l.name, r2(+l.planned || 0), fromTx > 0.004 ? fromTx : r2(+l.actual || 0), l.payDate || '', !!l.hourly, +l.hours || 0]); });
     });
-    st.recurring.forEach(r => put('Bills', [r.id, r.name, r2(r.amt), +r.day || 1, catById(r.cat).name, !!r.active, r.start || '', r.last || '']));
+    st.recurring.forEach(r => put('Bills', [r.id, r.name, r2(r.amt), +r.day || 1, catById(r.cat).name, !!r.active, r.start || '', r.last || '', !!r.split]));
     put('Settings', ['hourly_rate', r2(st.settings.rate)]);
     if (Array.isArray(st.settings.donutHide)) put('Settings', ['donut_hidden', st.settings.donutHide.map(id => st.cats.find(c => c.id === id)).filter(Boolean).map(c => c.name).join(', ')]);
     return R;
@@ -196,14 +211,14 @@ function parseSheet(raw) {
   (raw.Income || []).forEach(r => {
     const mk = normMonth(r[0]), name = str(r[1]); if (!mk || !name) return;
     const m = mo(mk); if (m.income.some(l => lc(l.name) === lc(name))) return;
-    m.income.push({ id: name, name, planned: r2(numOr(r[2])), payDate: parseDateAny(r[4]) || '', hourly: truthy(r[5]), hours: numOr(r[6]) });
+    m.income.push({ id: name, name, planned: r2(numOr(r[2])), payDate: parseDateAny(r[4]) || '', hourly: truthy(r[5]), hours: numOr(r[6]), actual: r2(numOr(r[3])) });
     sheetActual[mk + '|' + lc(name)] = r2(numOr(r[3]));
   });
   (raw.Bills || []).forEach(r => {
     const name = str(r[1]), amt = numOr(r[2], NaN); if (!name || !isFinite(amt)) return;
     const id = str(r[0]) || 'b-' + hashStr(lc(name)); if (st.recurring.some(x => x.id === id)) return;
     const c = catByName(r[4]);
-    st.recurring.push({ id, name, amt: r2(amt), day: Math.min(31, Math.max(1, parseInt(r[3]) || 1)), cat: c ? c.id : UNCAT, active: str(r[5]) === '' ? true : truthy(r[5]), start: normMonth(r[6]) || curMK(), last: normMonth(r[7]) });
+    st.recurring.push({ id, name, amt: r2(amt), day: Math.min(31, Math.max(1, parseInt(r[3]) || 1)), cat: c ? c.id : UNCAT, active: str(r[5]) === '' ? true : truthy(r[5]), start: normMonth(r[6]) || curMK(), last: normMonth(r[7]), split: splitFlag(r[8], name, c ? c.name : '') });
   });
   const seen = new Set(), occ = {}, blanks = {};
   (raw.Transactions || []).forEach(r => {

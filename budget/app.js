@@ -88,17 +88,89 @@ function monthData(mk, persist) {
   return m;
 }
 const M = mk => monthData(mk, true);
-// Bills are added once per month. r.last = last month already handled; ids are deterministic
-// ("bill-<bill>-<month>") so two devices adding the same bill can never create a duplicate.
-function runRecurring() {
+// KenCrest paychecks only. "Job 2 Paycheck 1" and Mileage must not match.
+const KENCREST = ['Paycheck 1', 'Paycheck 2'];
+const SPLIT_DEFAULT = new Set(['rent', 'car payment', 'roth ira', 'roth ira contribution']);
+function normName(s) { return String(s || '').trim().toLowerCase(); }
+// A blank sheet cell is off, except Rent, Car Payment, and Roth IRA, which split unless the cell says otherwise.
+function splitFlag(cell, name, catName) {
+  const blank = cell == null || String(cell).trim() === '';
+  if (blank) return SPLIT_DEFAULT.has(normName(name)) || SPLIT_DEFAULT.has(normName(catName));
+  return cell === true || /^(true|yes|y|1|x)$/i.test(String(cell).trim());
+}
+function splitHalves(amt) { const a = r2(amt / 2); return [a, r2(amt - a)]; }
+function kenCrestLines(mk) {
+  const m = monthData(mk);
+  return KENCREST.map(name => m.income.find(l => normName(l.name) === normName(name)) || null);
+}
+function sameLine(t, l) {
+  if (!l) return false;
+  const c = normName(t.cat);
+  return c === normName(l.id) || c === normName(l.name);
+}
+function incomeGot(l, mk) {
+  if (!l) return 0;
+  return r2(sum(S.txns.filter(t => t.type === 'inc' && t.date.startsWith(mk) && sameLine(t, l)).map(t => +t.amt || 0)));
+}
+function lineLanded(l, mk) { return !!(l && (incomeGot(l, mk) > 0.004 || +l.actual > 0.004)); }
+function lineDate(l, mk) {
+  if (l && l.payDate) { const d = l.payDate.startsWith(mk) ? l.payDate : shiftPay(l.payDate, mk); if (d && d.startsWith(mk)) return d; }
+  const pays = l ? S.txns.filter(t => t.type === 'inc' && t.date.startsWith(mk) && sameLine(t, l)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  return pays.length ? pays[pays.length - 1].date : mk + '-01';
+}
+function billId(r, mk, part) { return 'bill-' + r.id + '-' + mk + (part ? '-' + part : ''); }
+function pushBill(id, date, amt, r) {
+  S.txns.push({ id, date, amt: r2(amt), type: 'exp', cat: r.cat, note: r.name, src: 'bill', created: nowISO(), ts: Date.now() });
+}
+function dropAuto(id) {
+  const t = S.txns.find(x => x.id === id);
+  if (!t || (t.src !== 'bill' && t.src !== 'auto')) return false;
+  S.txns = S.txns.filter(x => x.id !== id);
+  return true;
+}
+// One half per landed KenCrest paycheck. The full-month auto row (bill-<id>-<month>) is removed so it cannot double count.
+function reconcileSplitMonth(r, mk) {
+  dropAuto(billId(r, mk));
+  const [a1, a2] = splitHalves(r.amt);
+  const lines = kenCrestLines(mk);
+  [{ key: 'p1', amt: a1, line: lines[0] }, { key: 'p2', amt: a2, line: lines[1] }].forEach(p => {
+    const id = billId(r, mk, p.key), idx = S.txns.findIndex(t => t.id === id), landed = lineLanded(p.line, mk);
+    if (!landed) { if (idx >= 0) dropAuto(id); return; }
+    const date = lineDate(p.line, mk);
+    if (idx < 0) { pushBill(id, date, p.amt, r); return; }
+    const t = S.txns[idx];
+    if (t.src !== 'bill' && t.src !== 'auto') return;
+    if (t.date !== date || r2(t.amt) !== p.amt || t.cat !== r.cat) { t.date = date; t.amt = p.amt; t.cat = r.cat; t.note = t.note || r.name; }
+  });
+  return 0;
+}
+function unsplitMonth(r, mk) {
+  let n = 0;
+  ['p1', 'p2'].forEach(k => { if (dropAuto(billId(r, mk, k))) n++; });
+  if (n && !S.txns.some(t => t.id === billId(r, mk))) pushBill(billId(r, mk), mk + '-' + pad(Math.min(r.day || 1, daysIn(mk))), r.amt, r);
+  return n;
+}
+function reconcileSplits() {
   const cm = curMK(); let n = 0;
   for (const r of S.recurring) {
     if (!r.active || !r.start) continue;
+    let mk = r.start;
+    for (let guard = 0; mk <= cm && guard < 240; mk = mkAdd(mk, 1), guard++) n += r.split ? reconcileSplitMonth(r, mk) : unsplitMonth(r, mk);
+  }
+  return n;
+}
+// Whole-month bills are added once. ids are deterministic ("bill-<bill>-<month>") so two devices cannot duplicate one.
+// Split bills are reconciled on every pass, including the month already marked done, so the second paycheck can still set its half aside.
+function runRecurring() {
+  let n = reconcileSplits();
+  const cm = curMK();
+  for (const r of S.recurring) {
+    if (!r.active || !r.start || r.split) continue;
     let mk = r.last && r.last >= r.start ? mkAdd(r.last, 1) : r.start;
     for (let guard = 0; mk <= cm && guard < 240; mk = mkAdd(mk, 1), guard++) {
-      const id = 'bill-' + r.id + '-' + mk;
+      const id = billId(r, mk);
       if (S.txns.some(t => t.id === id)) continue;
-      S.txns.push({ id, date: mk + '-' + pad(Math.min(r.day || 1, daysIn(mk))), amt: r2(r.amt), type: 'exp', cat: r.cat, note: r.name, src: 'bill', created: nowISO(), ts: Date.now() });
+      pushBill(id, mk + '-' + pad(Math.min(r.day || 1, daysIn(mk))), r.amt, r);
       n++;
     }
     if (!r.last || r.last < cm) r.last = cm;
@@ -173,15 +245,31 @@ function paceInfo(mk, st) {
     if (c.save || !bills.has(c.id)) continue;
     lumps[d] += t.amt; have[c.id] = (have[c.id] || 0) + t.amt;
   }
-  const due = {};
+  const due = {}, splitCats = new Set();
   for (const r of S.recurring) {
-    const c = S.cats.find(x => x.id === r.cat); if (!c || c.save || !bills.has(c.id)) continue;
+    const c = S.cats.find(x => x.id === r.cat); if (!c || !bills.has(c.id)) continue;
+    if (r.split) splitCats.add(c.id);
+    if (c.save) continue;
     const day = Math.min(D, Math.max(1, +r.day || 1));
     if (due[c.id] == null || day < due[c.id]) due[c.id] = day;
   }
   for (const c of S.cats) {
     if (c.save || !bills.has(c.id)) continue;
     const rem = (+st.m.budgets[c.id] || 0) - (have[c.id] || 0);
+    if (splitCats.has(c.id)) {
+      let scheduled = 0;
+      for (const r of S.recurring) {
+        if (!r.split || r.cat !== c.id) continue;
+        const lines = kenCrestLines(mk), halves = splitHalves(r.amt);
+        [{ amt: halves[0], line: lines[0] }, { amt: halves[1], line: lines[1] }].forEach(p => {
+          if (lineLanded(p.line, mk)) return;
+          const date = lineDate(p.line, mk), day = Math.min(D, Math.max(1, +date.slice(8, 10) || 1));
+          lumps[day] += p.amt; scheduled += p.amt;
+        });
+      }
+      if (rem - scheduled > 0.5) lumps[due[c.id] || 1] += rem - scheduled;
+      continue;
+    }
     if (rem > 0.004) lumps[due[c.id] || 1] += rem;
   }
   const billTot = sum(lumps), ceil = st.spendBudget, varB = Math.max(0, ceil - billTot);
@@ -398,8 +486,15 @@ function bindTx(root) {
 }
 function delTx(id) {
   const i = S.txns.findIndex(t => t.id === id); if (i < 0) return;
-  const [t] = S.txns.splice(i, 1); save(); render();
-  toast('Deleted ' + money(t.amt) + (t.type === 'inc' ? ' · ' + incLineName(t) : ''), 'Undo', () => { S.txns.push(t); save(); render(); });
+  const [t] = S.txns.splice(i, 1);
+  if (t.type === 'inc') {
+    const m = S.months[t.date.slice(0, 7)];
+    const l = m && m.income.find(x => sameLine(t, x));
+    if (l && incomeGot(l, t.date.slice(0, 7)) <= 0.004) l.actual = 0;
+    reconcileSplits();
+  }
+  save(); render();
+  toast('Deleted ' + money(t.amt) + (t.type === 'inc' ? ' · ' + incLineName(t) : ''), 'Undo', () => { S.txns.push(t); if (t.type === 'inc') reconcileSplits(); save(); render(); });
 }
 
 /* ---------- charts ---------- */
@@ -408,14 +503,27 @@ function donutHidden() {
   const ids = Array.isArray(S.settings.donutHide) ? S.settings.donutHide : S.cats.filter(c => c.name.trim().toLowerCase() === 'rent').map(c => c.id);
   return S.cats.filter(c => ids.includes(c.id));
 }
+function nameList(items) {
+  const names = items.map(c => c.name);
+  if (names.length <= 1) return names[0] || '';
+  if (names.length === 2) return names[0] + ' and ' + names[1];
+  return names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1];
+}
+function donutCaption(hid) {
+  const saves = S.cats.filter(c => c.save);
+  const hidIds = new Set(hid.map(c => c.id));
+  const savingsHidden = saves.some(c => hidIds.has(c.id));
+  const parts = [];
+  if (hid.length) parts.push(nameList(hid) + (hid.length > 1 ? ' are' : ' is') + ' hidden here and still counted in every total.');
+  if (saves.length && !savingsHidden) parts.push('Savings stays in this chart.');
+  return parts.join(' ') || 'Every category with spending is in this chart.';
+}
 function donut(st) {
   const hid = donutHidden(), hidIds = hid.map(c => c.id);
   const items = S.cats.filter(c => !hidIds.includes(c.id)).map(c => ({ c, v: st.byCat[c.id] || 0 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const total = sum(items.map(x => x.v));
   const foot = hid.length ? `<button class="lnk tiny dfoot" id="d-hidden">${esc(hid.map(c => c.name + ' hidden · ' + money(st.byCat[c.id] || 0)).join(' · '))} ›</button>` : '';
-  const cap = hid.length
-    ? `${hid.map(c => c.name).join(' & ')} ${hid.length > 1 ? 'are' : 'is'} hidden here and still counted in every total. Savings stays in this chart.`
-    : 'Savings stays in this chart.';
+  const cap = donutCaption(hid);
   const R = 54, C = 2 * Math.PI * R; let off = 0;
   const segs = items.map(x => {
     const len = x.v / total * C, gap = items.length > 1 ? Math.min(2.5, len * 0.3) : 0;
@@ -665,7 +773,7 @@ function txSheet(t, preset = {}) {
       if (!isFinite(v) || v === 0) { const w = $('#f-amtw', sh); w.classList.remove('err'); void w.offsetWidth; w.classList.add('err'); amt.focus(); return; }
       const date = /^\d{4}-\d\d-\d\d$/.test(dateI.value) ? dateI.value : defDate;
       const rec = { type: ty, amt: r2(v), cat: sel || (ty === 'exp' ? UNCAT : OTHER_INC), note: $('#f-note', sh).value.trim(), date, card: $('#f-card', sh).value.replace(/\D/g, '').slice(0, 4) };
-      if (edit) { if (rec.cat !== t.cat || rec.type !== t.type) delete t.rawCat; Object.assign(t, rec); save(); closeSheet(); render(); toast('Saved'); return; }
+      if (edit) { if (rec.cat !== t.cat || rec.type !== t.type) delete t.rawCat; Object.assign(t, rec); if (t.type === 'inc' || rec.type === 'inc') reconcileSplits(); save(); closeSheet(); render(); toast('Saved'); return; }
       const n = { id: uid(), ts: Date.now(), created: nowISO(), src: 'app', ...rec };
       if (ty === 'inc' && !preset.ack && !preset.replace) { // same amount on the same line within 3 days = probably a double log
         const d0 = parseD(date).getTime(), dup = S.txns.find(x => x.type === 'inc' && x.cat === n.cat && cents(x.amt) === cents(n.amt) && Math.abs(parseD(x.date).getTime() - d0) <= 3 * 864e5);
@@ -679,9 +787,11 @@ function txSheet(t, preset = {}) {
       const old = preset.replace ? S.txns.filter(x => preset.replace.includes(x.id)) : [];
       if (old.length) S.txns = S.txns.filter(x => !preset.replace.includes(x.id));
       touchMonth(date.slice(0, 7));
-      S.txns.push(n); save(); closeSheet(); render();
+      S.txns.push(n);
+      if (n.type === 'inc' || old.some(x => x.type === 'inc')) reconcileSplits();
+      save(); closeSheet(); render();
       const lbl = ty === 'exp' ? catById(n.cat).name : incLineName(n);
-      toast(`${old.length ? 'Replaced with' : ty === 'exp' ? 'Added' : 'Logged'} ${money(n.amt)} · ${lbl}`, 'Undo', () => { S.txns = S.txns.filter(x => x.id !== n.id).concat(old); save(); render(); });
+      toast(`${old.length ? 'Replaced with' : ty === 'exp' ? 'Added' : 'Logged'} ${money(n.amt)} · ${lbl}`, 'Undo', () => { S.txns = S.txns.filter(x => x.id !== n.id).concat(old); if (n.type === 'inc' || old.some(x => x.type === 'inc')) reconcileSplits(); save(); render(); });
     };
     $$('[data-tt]', sh).forEach(b => b.onclick = () => { ty = b.dataset.tt; if (!edit) sel = ''; $$('[data-tt]', sh).forEach(x => x.classList.toggle('on', x === b)); drawCats(); });
     dateI.onchange = () => { if (ty === 'inc') drawCats(); };
@@ -717,7 +827,7 @@ function renderPlan() {
   } else {
     const rec = S.recurring.slice().sort((a, b) => a.day - b.day);
     h += `<div class="card hero"><div class="eyebrow">Recurring bills</div><div class="xl" style="font-size:36px">${money(sum(rec.filter(r => r.active).map(r => r.amt)))}</div><div class="sub">a month · added automatically when each month starts</div></div>
-    <div class="card">${rec.map(r => { const c = catById(r.cat); return `<div class="prow" data-er="${esc(r.id)}" style="cursor:pointer;${r.active ? '' : 'opacity:.45'}">${badge(c)}<div class="mid"><b>${esc(r.name)}</b><span class="tiny">Day ${r.day} · ${esc(c.name)}${r.active ? '' : ' · paused'}</span></div><b>${money(r.amt)}</b></div>`; }).join('') || '<div class="sub">No recurring bills yet. Add rent, car payment, Roth IRA, memberships…</div>'}</div>
+    <div class="card">${rec.map(r => { const c = catById(r.cat); const how = r.split ? 'Half from each KenCrest paycheck' : 'Day ' + r.day; return `<div class="prow" data-er="${esc(r.id)}" style="cursor:pointer;${r.active ? '' : 'opacity:.45'}">${badge(c)}<div class="mid"><b>${esc(r.name)}${r.split ? ' <span class="tag">SPLIT</span>' : ''}</b><span class="tiny">${how} · ${esc(c.name)}${r.active ? '' : ' · paused'}</span></div><b>${money(r.amt)}</b></div>`; }).join('') || '<div class="sub">No recurring bills yet. Add rent, car payment, Roth IRA, memberships…</div>'}</div>
     <button id="p-addr" style="width:100%">+ Recurring bill</button>`;
   }
   el.innerHTML = h;
@@ -825,28 +935,38 @@ function incSheet(i) {
       const name = $('#i-name', sh).value.trim(); if (!name) return $('#i-name', sh).focus();
       const d = $('#i-date', sh).value, rec = { name, payDate: /^\d{4}-\d\d-\d\d$/.test(d) ? d : '', hourly: $('#i-hr', sh).checked };
       if (l) Object.assign(l, rec); else m.income.push({ id: uid(), planned: 0, hours: 0, ...rec });
-      save(); closeSheet(); render();
+      reconcileSplits(); save(); closeSheet(); render();
     };
-    const d = $('#i-del', sh); if (d) d.onclick = () => { if (!confirm(`Remove "${l.name}" from ${mkLabel(vMK)}? Income you already logged stays.`)) return; m.income.splice(i, 1); save(); closeSheet(); render(); };
+    const d = $('#i-del', sh); if (d) d.onclick = () => { if (!confirm(`Remove "${l.name}" from ${mkLabel(vMK)}? Income you already logged stays.`)) return; m.income.splice(i, 1); reconcileSplits(); save(); closeSheet(); render(); };
   });
 }
 function recSheet(r) {
+  const firstCat = r ? r.cat : (S.cats[0] && S.cats[0].id);
   openSheet(`<h3>${r ? 'Edit recurring bill' : 'New recurring bill'}</h3>
   <label>Name</label><input id="r-name" value="${esc(r ? r.name : '')}" maxlength="40" placeholder="e.g. Rent">
   <div class="row"><div><label>Amount</label><div class="money-in"><input id="r-amt" inputmode="decimal" value="${r ? r.amt : ''}" placeholder="0"></div></div><div><label>Day of month</label><input id="r-day" inputmode="numeric" value="${r ? r.day : 1}"></div></div>
-  <label>Category</label><select id="r-cat">${S.cats.map(c => `<option value="${esc(c.id)}" ${r && r.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+  <label>Category</label><select id="r-cat">${S.cats.map(c => `<option value="${esc(c.id)}" ${(r ? r.cat === c.id : c.id === firstCat) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+  <div style="margin-top:12px">${chk('r-split', r ? !!r.split : splitFlag('', '', (S.cats.find(c => c.id === firstCat) || {}).name), 'Split across KenCrest paychecks')}</div>
+  <div class="sub" style="margin-top:6px">Half is set aside when Paycheck 1 lands, and half when Paycheck 2 lands. Job 2 and Mileage do not count. Leave this off for a bill that posts on its own day, like a membership.</div>
   <div style="margin-top:12px">${r ? chk('r-act', r.active, 'Active') : chk('r-now', true, `Also add it to ${esc(mkLabel(curMK()))}`)}</div>
-  <div class="sub" style="margin-top:8px">Bills are added once a month. Editing a bill doesn't change ones already added.</div>
   <div class="row" style="margin-top:16px">${r ? '<button class="dng" id="r-del">Delete</button>' : ''}<button class="pri" id="r-ok">${r ? 'Save' : 'Add bill'}</button></div>`, sh => {
-    if (!r) { const nm = $('#r-name', sh); nm.oninput = () => { const c = S.cats.find(c => c.name.toLowerCase() === nm.value.trim().toLowerCase()); if (c) $('#r-cat', sh).value = c.id; }; }
+    const box = $('#r-split', sh); let splitTouched = !!r;
+    const syncSplit = () => { if (splitTouched) return; const cat = S.cats.find(c => c.id === $('#r-cat', sh).value); box.checked = splitFlag('', $('#r-name', sh).value, cat && cat.name); };
+    box.onchange = () => { splitTouched = true; };
+    const nm = $('#r-name', sh);
+    nm.oninput = () => {
+      if (!r) { const c = S.cats.find(c => c.name.toLowerCase() === nm.value.trim().toLowerCase()); if (c) $('#r-cat', sh).value = c.id; }
+      syncSplit();
+    };
+    $('#r-cat', sh).onchange = syncSplit;
     $('#r-ok', sh).onclick = () => {
-      const name = $('#r-name', sh).value.trim(), amt = parseAmt($('#r-amt', sh).value), day = Math.min(31, Math.max(1, parseInt($('#r-day', sh).value) || 1));
-      if (!name) return $('#r-name', sh).focus();
+      const name = nm.value.trim(), amt = parseAmt($('#r-amt', sh).value), day = Math.min(31, Math.max(1, parseInt($('#r-day', sh).value) || 1));
+      if (!name) return nm.focus();
       if (!isFinite(amt) || amt <= 0) return $('#r-amt', sh).focus();
-      const rec = { name, amt: r2(amt), day, cat: $('#r-cat', sh).value };
-      if (r) { const was = r.active; Object.assign(r, rec, { active: $('#r-act', sh).checked }); if (r.active && !was) { r.start = curMK(); r.last = mkAdd(curMK(), -1); } }
+      const rec = { name, amt: r2(amt), day, cat: $('#r-cat', sh).value, split: box.checked };
+      if (r) { const was = r.active; Object.assign(r, rec, { active: $('#r-act', sh).checked }); if (r.active && !was && !r.split) { r.start = curMK(); r.last = mkAdd(curMK(), -1); } }
       else S.recurring.push({ id: uid(), ...rec, active: true, start: $('#r-now', sh).checked ? curMK() : mkAdd(curMK(), 1) });
-      const n = runRecurring(); save(); closeSheet(); render(); if (n) toast(`Added ${n} bill${n > 1 ? 's' : ''} to ${mkLabel(curMK())}`);
+      const n = runRecurring(); save(); closeSheet(); render(); if (n) toast(rec.split ? 'Paycheck set-asides updated' : `Added ${n} bill${n > 1 ? 's' : ''} to ${mkLabel(curMK())}`);
     };
     const d = $('#r-del', sh); if (d) d.onclick = () => { if (!confirm(`Delete "${r.name}"? Bills already added stay in your history.`)) return; S.recurring = S.recurring.filter(x => x !== r); save(); closeSheet(); render(); };
   });
