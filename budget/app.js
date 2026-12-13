@@ -187,6 +187,51 @@ function rollover() {
   const r = rolloverCore(); save(); return r;
 }
 const plannedOf = l => l.hourly && +l.hours ? r2(l.hours * S.settings.rate) : (+l.planned || 0);
+// Sheet transactions win. A Clocked "received" mark counts only when that paycheck is not already in the sheet.
+function shownReceived(l, mk, sheetGot) {
+  if (sheetGot > 0.004) return { amt: r2(sheetGot), via: 'sheet' };
+  const j = job2Expect(l, mk);
+  if (j && j.paid > 0.004) return { amt: j.paid, via: 'clocked' };
+  return { amt: 0, via: '' };
+}
+function lineSheetGot(l, mk) {
+  if (!l) return 0;
+  return r2(sum(S.txns.filter(t => t.type === 'inc' && t.date.startsWith(mk) && (t.cat === l.id || normName(t.cat) === normName(l.name))).map(t => +t.amt || 0)));
+}
+// Most recent Job 2 deposit ÷ that payday's Clocked gross. Gross is before tax; the sheet deposit is take-home.
+function job2TakeHomeRatio() {
+  let best = null;
+  for (const mk of Object.keys(S.months || {})) {
+    const inc = (S.months[mk] && S.months[mk].income) || [];
+    for (const l of inc) {
+      if (!job2Slot(l.name)) continue;
+      const j = job2Expect(l, mk);
+      if (!j || !(j.gross > 0)) continue;
+      const actual = shownReceived(l, mk, lineSheetGot(l, mk)).amt;
+      if (!(actual > 0.004)) continue;
+      if (!best || j.payday > best.payday) best = { payday: j.payday, ratio: actual / j.gross };
+    }
+  }
+  return best ? best.ratio : null;
+}
+// Landed Job 2 checks use the deposit, not Clocked's gross. Checks still coming use take-home estimated from that ratio.
+function incomePlan(l, mk) {
+  const j = job2Expect(l, mk);
+  if (!j) return plannedOf(l);
+  const got = shownReceived(l, mk, lineSheetGot(l, mk)).amt;
+  if (got > 0.004) return got;
+  const ratio = job2TakeHomeRatio();
+  return ratio > 0 ? r2(j.gross * ratio) : j.gross;
+}
+function job2DueDate(l, j) {
+  if (l && l.payDate && l.payDate < today()) return l.payDate;
+  if (j && j.payday && j.payday < today()) return j.payday;
+  return '';
+}
+function job2EstimateText(j, pl) {
+  if (!j) return '';
+  return `about ${money(pl)} take-home · ${money(j.gross)} gross · ${j.games} game${j.games === 1 ? '' : 's'} · pays ${fmtShort(j.payday)}`;
+}
 
 // A category is a bill when a recurring bill uses it, or a transaction was generated as one.
 // The transaction's source doesn't matter after that: a synced or hand-entered rent charge is still rent.
@@ -218,14 +263,14 @@ function stats(mk) {
   free -= over;
   const lineIds = new Set(m.income.map(l => l.id));
   let expectedInc = 0;
-  for (const l of m.income) expectedInc += Math.max(plannedOf(l), byInc[l.id] || 0);
+  for (const l of m.income) expectedInc += Math.max(incomePlan(l, mk), shownReceived(l, mk, byInc[l.id] || 0).amt);
   for (const [id, v] of Object.entries(byInc)) if (!lineIds.has(id)) expectedInc += v;
   const monthEnd = r2(expectedInc - expectedSpend);
   const budgetLeft = r2(billsDue + free);
   return {
     m, tx, byCat, byInc, spent: r2(spent), saved: r2(saved), inc: r2(inc), budget: r2(budget),
     spendBudget: r2(spendBudget), flexBudget: r2(flexBudget), flexSpent: r2(flexSpent),
-    plannedInc: r2(sum(m.income.map(plannedOf))), expectedInc: r2(expectedInc), expectedSpend: r2(expectedSpend),
+    plannedInc: r2(sum(m.income.map(l => incomePlan(l, mk)))), expectedInc: r2(expectedInc), expectedSpend: r2(expectedSpend),
     monthEnd, billsDue: r2(billsDue), free: r2(free), budgetLeft,
     kept: r2(inc - spent - saved)
   };
@@ -575,18 +620,21 @@ function lineChart(mk, st) {
 function incomeChecklist(mk, st) {
   const rows = [];
   for (const l of st.m.income) {
-    const got = st.byInc[l.id] || 0, pl = plannedOf(l);
-    if (!pl && !got && !l.payDate) continue;
+    const sheetGot = st.byInc[l.id] || 0, rec = shownReceived(l, mk, sheetGot), got = rec.amt, pl = incomePlan(l, mk);
+    const j = job2Expect(l, mk);
+    if (!pl && !got && !l.payDate && !j) continue;
     const pays = linePays(l.id, mk);
     const when = pays.length ? fmtShort(pays[pays.length - 1].date) : '';
+    const due = job2DueDate(l, j);
+    const estimate = j && got <= 0.004 ? job2EstimateText(j, pl) : '';
     let state, detail;
     if (got <= 0.004) {
-      const late = !!(l.payDate && l.payDate < today());
-      state = late ? 'late' : 'due';
-      detail = late ? 'Still coming · was due ' + fmtShort(l.payDate) : 'Still coming' + (l.payDate ? ' · ' + fmtShort(l.payDate) : '');
-    } else if (pl > 0 && got + 0.005 < pl) { state = 'partial'; detail = 'Part landed · ' + money(r2(pl - got)) + ' still coming'; }
-    else if (overRx(got, pl)) { state = 'high'; detail = 'Landed more than planned' + (when ? ' · ' + when : ''); }
-    else { state = 'in'; detail = 'Landed' + (when ? ' · ' + when : ''); }
+      state = due ? 'late' : 'due';
+      const dueBit = due ? 'Still coming · was due ' + fmtShort(due) : 'Still coming' + (l.payDate && !j ? ' · ' + fmtShort(l.payDate) : '');
+      detail = dueBit + (estimate ? ' · ' + estimate : '');
+    } else if (!j && pl > 0 && got + 0.005 < pl) { state = 'partial'; detail = 'Part landed · ' + money(r2(pl - got)) + ' still coming'; }
+    else if (!j && overRx(got, pl)) { state = 'high'; detail = 'Landed more than planned' + (when ? ' · ' + when : ''); }
+    else { state = 'in'; detail = 'Landed' + (when ? ' · ' + when : '') + (rec.via === 'clocked' ? ' · received in Clocked' : ''); }
     const mark = state === 'in' ? '✓' : state === 'due' ? '' : '!';
     const amt = got > 0.004 ? money(got) : (pl ? money(pl) : '—');
     rows.push(`<div class="chk ${state}" data-hi="${esc(l.id)}" role="button"><span class="mark" aria-hidden="true">${mark}</span><div class="mid"><b>${esc(l.name)}</b><span class="tiny">${esc(detail)}</span></div><span class="amt">${amt}</span></div>`);
@@ -858,18 +906,22 @@ const IC_TRASH = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" st
 const linePays = (id, mk) => S.txns.filter(t => t.type === 'inc' && t.cat === id && t.date.startsWith(mk)).sort((a, b) => a.date.localeCompare(b.date) || (a.ts || 0) - (b.ts || 0));
 const overRx = (got, pl) => pl > 0 && got > pl * 1.5;
 function incLineHTML(x, st) {
-  const { l, i, id } = x, name = l ? l.name : 'Other income', ps = linePays(id, vMK), got = r2(sum(ps.map(t => t.amt))), pl = l ? plannedOf(l) : 0;
+  const { l, i, id } = x, name = l ? l.name : 'Other income', ps = linePays(id, vMK), sheetGot = r2(sum(ps.map(t => t.amt)));
+  const j = l ? job2Expect(l, vMK) : null, pl = l ? incomePlan(l, vMK) : 0, got = l ? shownReceived(l, vMK, sheetGot).amt : 0;
   const over = overRx(got, pl), open = incOpen.has(id) || (over && !incShut.has(id));
-  const status = !ps.length ? `<span class="sub">Not logged yet${l && l.payDate ? ' · due ' + fmtShort(l.payDate) : ''}${pl ? ' · ' + money(pl) + ' planned' : ''}</span>`
-    : ps.length === 1 ? `<span class="grn">Logged ${money(got)} on ${fmtShort(ps[0].date)}</span>${pl ? ` <span class="sub">· of ${money(pl)}</span>` : ''}`
-    : `<span class="grn">Logged ${money(got)}</span> <span class="sub">· ${ps.length} payments${pl ? ' · of ' + money(pl) : ''}</span>`;
-  const icon = !ps.length ? '<span class="ist" aria-hidden="true"></span>' : `<span class="ist ${over ? 'warn' : 'ok'}" aria-hidden="true">${over ? '!' : '✓'}</span>`;
+  const due = l ? job2DueDate(l, j) : '';
+  const estimate = j && got <= 0.004 ? job2EstimateText(j, pl) : '';
+  const status = got <= 0.004 ? `<span class="sub">Not logged yet${due ? ' · was due ' + fmtShort(due) : ''}${estimate ? ' · ' + estimate : (pl ? ' · ' + money(pl) + ' planned' : '')}</span>`
+    : ps.length === 1 ? `<span class="grn">Logged ${money(sheetGot)} on ${fmtShort(ps[0].date)}</span>${pl ? ` <span class="sub">· of ${money(pl)}</span>` : ''}`
+    : ps.length ? `<span class="grn">Logged ${money(sheetGot)}</span> <span class="sub">· ${ps.length} payments${pl ? ' · of ' + money(pl) : ''}</span>`
+    : `<span class="grn">Landed</span> <span class="sub">· received in Clocked ${money(got)}</span>`;
+  const icon = !ps.length && got <= 0.004 ? '<span class="ist" aria-hidden="true"></span>' : `<span class="ist ${over ? 'warn' : 'ok'}" aria-hidden="true">${over ? '!' : '✓'}</span>`;
   const right = !ps.length && l ? `<button class="sm pri" data-log="${i}" aria-label="Log ${esc(name)}">Log</button>` : `<span class="chev" aria-hidden="true">›</span>`;
   let body = '';
   if (open) {
     body = `<div class="ixp">${ps.map(payRow).join('') || `<div class="sub" style="padding:4px 2px 10px">No payments logged for ${esc(name)} in ${esc(mkLabel(vMK))}.</div>`}
     <button class="ilog" data-log="${i}">${ps.length ? '+ Log another payment' : '+ Log payment'}</button>
-    ${l ? `<div class="iplan"><span class="tiny">${l.hourly ? 'Hours this month × $' + esc(S.settings.rate) + ' = <b style="color:#fff">' + money0(plannedOf(l)) + '</b>' : 'Planned for ' + esc(mkLabel(vMK))}</span>
+    ${l ? `<div class="iplan"><span class="tiny">${j ? 'Clocked gross <b style="color:#fff">' + money(j.gross) + '</b> · this month uses <b style="color:#fff">' + money(pl) + '</b> until the deposit lands. The box is only the fallback.' : l.hourly ? 'Hours this month × $' + esc(S.settings.rate) + ' = <b style="color:#fff">' + money0(plannedOf(l)) + '</b>' : 'Planned for ' + esc(mkLabel(vMK))}</span>
       ${l.hourly ? `<input class="hrs" inputmode="decimal" data-h="${i}" value="${+l.hours || ''}" placeholder="hrs" aria-label="${esc(name)} hours">` : `<div class="money-in"><input class="num" inputmode="decimal" data-ip="${i}" value="${+l.planned || ''}" placeholder="0" aria-label="${esc(name)} planned"></div>`}</div>
     <button class="lnk sub" data-el="${i}" style="margin-top:4px">Rename, pay date, or remove line ›</button>` : ''}</div>`;
   }
@@ -884,7 +936,7 @@ function payRow(t) {
 }
 function logIncome(l) {
   const id = l ? l.id : OTHER_INC, name = l ? l.name : 'Other income', ps = linePays(id, vMK);
-  const preset = { type: 'inc', cat: id, amt: l ? plannedOf(l) || '' : '', note: l ? l.name : '' };
+  const preset = { type: 'inc', cat: id, amt: l ? incomePlan(l, vMK) || '' : '', note: l ? l.name : '' };
   if (!ps.length) return txSheet(null, preset);
   const last = ps[ps.length - 1], got = r2(sum(ps.map(t => t.amt)));
   const msg = ps.length === 1 ? `${name} already has ${money(last.amt)} logged on ${fmtShort(last.date)}. Add another?`
