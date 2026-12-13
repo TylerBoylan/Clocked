@@ -229,11 +229,23 @@ function totals(shifts,set,todayStr){
 function csvEsc(v){v=v==null?"":String(v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 const COLS=["id","date","away","home","position","mode","start","end","hours","rate","status","confirm","notes","gameTime"];
 function toCSV(shifts){return[COLS.join(",")].concat(shifts.map(s=>COLS.map(c=>csvEsc(s[c])).join(","))).join("\n")}
-function parseCSV(t){const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+function parseCSV(t){if(t&&t.charCodeAt(0)===0xFEFF)t=t.slice(1);const rows=[];let r=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
   if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
   else if(c=='"')q=true;else if(c==","){r.push(f);f=""}else if(c=="\n"||c=="\r"){if(c=="\r"&&t[i+1]=="\n")i++;r.push(f);rows.push(r);r=[];f=""}else f+=c}
   if(f||r.length){r.push(f);rows.push(r)}
-  const h=rows.shift()||[];return rows.filter(x=>x.length>1).map(x=>{const o={};h.forEach((k,i)=>o[k]=x[i]??"");o.confirm=o.confirm==="true";return o})}
+  const h=rows.shift()||[];return rows.filter(x=>x.length>1).map(x=>{const o={};h.forEach((k,i)=>o[k]=x[i]??"");if("confirm" in o)o.confirm=o.confirm==="true";return o})}
+// Old Export CSV columns only. A row matches an existing shift by id, or by date+away+home (and position when that day has two). CSV values win. Fields the file does not have stay.
+function mergeShiftCSV(shifts,rows){const next=shifts.map(s=>Object.assign({},s));let updated=0,added=0;
+ for(const raw of rows||[]){const row=Object.assign({},raw);if(legacyDefaultHours(row))row.hours="";if(row.position)row.position=canonPos(row.position);
+  let i=row.id?next.findIndex(s=>s.id===row.id):-1;
+  if(i<0&&row.date){const hits=[];next.forEach((s,idx)=>{if(s.date===row.date&&String(s.away||"").toUpperCase()===String(row.away||"").toUpperCase()&&String(s.home||"").toUpperCase()===String(row.home||"").toUpperCase())hits.push(idx)});
+   if(hits.length===1)i=hits[0];else if(hits.length>1&&row.position){const pos=hits.filter(idx=>canonPos(next[idx].position)===row.position);if(pos.length===1)i=pos[0]}}
+  if(i>=0){const id=next[i].id;next[i]=Object.assign({},next[i],row,{id});updated++}
+  else{if(!row.id)row.id="s"+Date.now()+Math.random().toString(16).slice(2);next.push(row);added++}}
+ return{shifts:next,updated,added}}
+const BACKUP_KEYS=["gt_shifts","gt_pays","gt_set","gt_calls","gt_imported","gt_audit_seen"];
+function packBackup(data){const o={app:"clocked",version:1};BACKUP_KEYS.forEach(k=>{o[k]=data&&data[k]!=null?data[k]:null});return o}
+function unpackBackup(text){const o=typeof text==="string"?JSON.parse(text):text;if(!o||o.app!=="clocked"||!Array.isArray(o.gt_shifts))return null;return o}
 const TEAM_NAMES={ANA:"Anaheim",BOS:"Boston",BUF:"Buffalo",CAR:"Carolina",CBJ:"Columbus",CGY:"Calgary",CHI:"Chicago",COL:"Colorado",DAL:"Dallas",DET:"Detroit",EDM:"Edmonton",FLA:"Florida",LAK:"Los Angeles",MIN:"Minnesota",MTL:"Montréal",NJD:"New Jersey",NSH:"Nashville",NYI:"NY Islanders",NYR:"NY Rangers",OTT:"Ottawa",PHI:"Philadelphia",PIT:"Pittsburgh",SEA:"Seattle",SJS:"San Jose",STL:"St. Louis",TBL:"Tampa Bay",TOR:"Toronto",UTA:"Utah",VAN:"Vancouver",VGK:"Vegas",WPG:"Winnipeg",WSH:"Washington"};
 const logoURL=a=>TEAM_NAMES[a]?`https://assets.nhle.com/logos/nhl/svg/${a}_dark.svg`:"";
 function ytd(shifts,set,todayStr){const y=todayStr.slice(0,4);return sum(shifts,set,s=>s.status==="worked"&&s.date.startsWith(y)&&s.date<=todayStr)}
@@ -267,7 +279,7 @@ function mergeSchedule(shifts,imported,games){shifts=shifts.slice();imported=imp
 function taxRate(set){const n=k=>+set[k]||0;if(set.taxMode!=="detailed")return n("stubRate");
  const fica=set.fica===false?0:(set.payType==="1099"?15.3*0.9235:7.65);return n("fedRate")+n("paRate")+n("localRate")+fica}
 function taxEst(g,set){const t=Math.round(g*taxRate(set))/100;return{gross:g,tax:t,net:Math.round((g-t)*100)/100}}
-if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson,clockInFromGame,sameClock,markClockInOffset,shownTime};
+if(typeof module!=="undefined")module.exports={taxRate,taxEst,periodFor,spanForPayday,nextPayday,hoursOf,grossOf,totals,seasonRange,toCSV,parseCSV,mergeShiftCSV,packBackup,unpackBackup,BACKUP_KEYS,COLS,DEF_SET,TEAMS,TEAM_NAMES,logoURL,ytd,series,nextGame,mergeSchedule,gameToShift,posFor,canonPos,userNote,defaultHours,legacyDefaultHours,clearLegacyDefaultHours,FLYERS_IN_PERSON,isFlyersInPersonId,markFlyersInPerson,isPhiHome,markPhiHomeInPerson,clockInFromGame,sameClock,markClockInOffset,shownTime};
 /*LOGIC-END*/
 if(typeof document!=="undefined"){
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),money=n=>"$"+n.toFixed(2),money0=n=>"$"+Math.round(n).toLocaleString(),hrs=n=>(Math.round(n*100)/100)+"h";
@@ -675,8 +687,25 @@ function render(){
   <div class="sub" style="margin-top:6px">Estimate only, not tax advice.</div>
   <button class="pri" id="c-save" style="width:100%;margin-top:14px">Save settings</button></div>
   <h2>Schedule</h2><div class="card"><button id="b-sync" style="width:100%">Sync schedule</button><div class="sub" id="sync-at" style="margin-top:8px">Last sync: ${set.lastSync?new Date(set.lastSync).toLocaleString():"never"}</div></div>
-  <h2>Backup</h2><div class="card"><div class="row"><button id="b-exp">Export CSV</button><button id="b-imp">Import CSV</button></div>
-  <input type="file" id="b-file" accept=".csv,text/csv" class="hide"><div class="sub" style="margin-top:8px">Import merges by id (replaces matching shifts).</div></div>`;
+  <h2>Backup</h2><div class="card">
+  <div class="sub">The old app’s Export CSV has these columns only: id, date, away, home, position, mode, start, end, hours, rate, status, confirm, notes. It does not include paydays marked received, settings, overnight calls, imported-game ids, overnight seen flags, or game time (puck drop) if that phone never got the later export.</div>
+  <button id="b-exp" style="width:100%;margin-top:8px">Export CSV</button>
+  <h2 style="margin:16px 0 4px">Import from old app</h2>
+  <label for="b-file">CSV file</label><input type="file" id="b-file" accept=".csv,text/csv,text/plain,.txt">
+  <label for="b-paste">Or paste CSV</label><textarea id="b-paste" placeholder="Paste the exported CSV here"></textarea>
+  <button id="b-preview" style="width:100%;margin-top:8px">Preview import</button>
+  <div id="b-sum" class="sub" style="margin-top:8px"></div>
+  <button id="b-apply" class="pri hide" style="width:100%;margin-top:8px">Apply import</button>
+  </div>
+  <h2>Full backup</h2><div class="card">
+  <div class="sub">JSON backup saves every gt_ key: shifts, pay received, settings, overnight calls, imported-game ids, and overnight seen flags.</div>
+  <button id="b-json" style="width:100%;margin-top:8px">Download backup</button>
+  <label for="b-json-file">Restore file</label><input type="file" id="b-json-file" accept=".json,application/json,text/plain">
+  <label for="b-json-paste">Or paste backup JSON</label><textarea id="b-json-paste" placeholder="Paste a Clocked backup here"></textarea>
+  <button id="b-json-preview" style="width:100%;margin-top:8px">Preview restore</button>
+  <div id="b-json-sum" class="sub" style="margin-top:8px"></div>
+  <button id="b-json-apply" class="pri hide" style="width:100%;margin-top:8px">Restore backup</button>
+  </div>`;
   $("#c-save").onclick=()=>{set.rate=+$("#c-rate").value||29;const nv=(id,d)=>{const v=$(id).value;return v===""||isNaN(+v)?d:+v};set.payType=$("#t-99").classList.contains("on")?"1099":"W2";set.taxMode=$("#t-det").classList.contains("on")?"detailed":"stub";
    set.stubRate=nv("#c-stub",14.26);set.fedRate=nv("#c-fed",12);set.fica=$("#c-fica").checked;set.paRate=nv("#c-pa",3.07);set.localRate=nv("#c-loc",1);set.split=Math.min(28,Math.max(1,+$("#c-split").value||15));set.seasonStart=+$("#c-ss").value||10;set.seasonEnd=+$("#c-se").value||6;
    set.positions=$("#c-pos").value.split(",").map(x=>x.trim()).filter(Boolean);save();alert("Saved")};
@@ -684,8 +713,24 @@ function render(){
   const tg=(a,b,f)=>{$(a).onclick=()=>{$(a).classList.add("on");$(b).classList.remove("on");f&&f()}};
   tg("#t-w2","#t-99");tg("#t-99","#t-w2");tg("#t-stub","#t-det",()=>{$("#t-stubf").classList.remove("hide");$("#t-detf").classList.add("hide")});tg("#t-det","#t-stub",()=>{$("#t-detf").classList.remove("hide");$("#t-stubf").classList.add("hide")});
   $("#b-sync").onclick=()=>syncSchedule(true);
-  $("#b-imp").onclick=()=>$("#b-file").click();
-  $("#b-file").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const rows=parseCSV(t);rows.forEach(r=>{if(!r.id)r.id="s"+Date.now()+Math.random();if(legacyDefaultHours(r))r.hours="";const i=shifts.findIndex(x=>x.id==r.id);i>=0?shifts[i]=r:shifts.push(r)});save();alert(`Imported ${rows.length} shift(s)`);show("dash")})};
+  let csvPlan=null,jsonPlan=null;
+  const readFile=f=>f&&f.text?f.text():Promise.resolve("");
+  const previewCsv=t=>{const rows=parseCSV(String(t||"").trim());if(!rows.length){csvPlan=null;$("#b-sum").textContent="No shifts in that file.";$("#b-apply").classList.add("hide");return}
+   csvPlan=mergeShiftCSV(shifts,rows);const hasPay=rows.some(r=>"amount" in r||"payday" in r);
+   $("#b-sum").textContent=`${csvPlan.updated} shift${csvPlan.updated===1?"":"s"} will be updated, ${csvPlan.added} added.`+(hasPay?"":" Paydays marked received are not in this file.");
+   $("#b-apply").classList.remove("hide")};
+  $("#b-file").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;readFile(f).then(previewCsv)};
+  $("#b-preview").onclick=()=>{const pasted=$("#b-paste").value.trim();if(pasted)previewCsv(pasted);else if($("#b-file").files&&$("#b-file").files[0])readFile($("#b-file").files[0]).then(previewCsv);else previewCsv("")};
+  $("#b-apply").onclick=()=>{if(!csvPlan)return;shifts=csvPlan.shifts;csvPlan.shifts.forEach(s=>{if(s.id&&!imported.includes(s.id))imported.push(s.id)});save();toast(`${csvPlan.updated} updated, ${csvPlan.added} added`);show("set")};
+  const download=(name,text,type)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()};
+  $("#b-json").onclick=()=>download("clocked-backup-"+today()+".json",JSON.stringify(packBackup({gt_shifts:shifts,gt_pays:pays,gt_set:set,gt_calls:calls,gt_imported:imported,gt_audit_seen:auditSeen})),"application/json");
+  const previewJson=t=>{jsonPlan=unpackBackup(String(t||"").trim());if(!jsonPlan){$("#b-json-sum").textContent="That is not a Clocked backup.";$("#b-json-apply").classList.add("hide");return}
+   const n=jsonPlan.gt_shifts.length,p=jsonPlan.gt_pays?Object.keys(jsonPlan.gt_pays).length:0;
+   $("#b-json-sum").textContent=`This will replace this phone’s data with ${n} shift${n===1?"":"s"} and ${p} payday record${p===1?"":"s"}.`;
+   $("#b-json-apply").classList.remove("hide")};
+  $("#b-json-file").onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;readFile(f).then(previewJson)};
+  $("#b-json-preview").onclick=()=>{const pasted=$("#b-json-paste").value.trim();if(pasted)previewJson(pasted);else if($("#b-json-file").files&&$("#b-json-file").files[0])readFile($("#b-json-file").files[0]).then(previewJson);else previewJson("")};
+  $("#b-json-apply").onclick=()=>{if(!jsonPlan)return;shifts=jsonPlan.gt_shifts;pays=jsonPlan.gt_pays||{};set=Object.assign({},DEF_SET,jsonPlan.gt_set||{});calls=jsonPlan.gt_calls||{};imported=Array.isArray(jsonPlan.gt_imported)?jsonPlan.gt_imported:[];auditSeen=jsonPlan.gt_audit_seen||{};save();saveCalls();localStorage.setItem("gt_audit_seen",JSON.stringify(auditSeen));toast("Backup restored");show("set")};
  }
 }
 function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,.3)";document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}

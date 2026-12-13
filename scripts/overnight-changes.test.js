@@ -371,6 +371,52 @@ test("pay periods and location hours are unchanged", () => {
   assert.ok(html.includes(".cal .d.fly{background:#d06800}"));
 });
 
+test("export CSV round-trips and merges onto the same game without a duplicate", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../gigs/index.html"), "utf8");
+  const m = html.match(/\/\*LOGIC-START\*\/([\s\S]*?)\/\*LOGIC-END\*\//);
+  const sandbox = { module: { exports: {} } };
+  sandbox.exports = sandbox.module.exports;
+  vm.runInNewContext(m[1], sandbox);
+  const api = sandbox.module.exports;
+  const oldPhone = [
+    { id: "nhl-2026-12-16-547", date: "2026-12-16", away: "NYR", home: "PHI", position: "EA", mode: "In-person", start: "17:30", end: "", hours: "5.25", rate: "", status: "worked", confirm: false, notes: "Sat, headset" },
+    { id: "s-extra", date: "2026-11-02", away: "BOS", home: "PHI", position: "SAV", mode: "In-person", start: "17:00", end: "22:00", hours: "", rate: "", status: "worked", confirm: true, notes: "note, with comma" }
+  ];
+  const csv = api.toCSV(oldPhone);
+  assert.ok(csv.startsWith(api.COLS.join(",")));
+  const parsed = api.parseCSV(csv);
+  assert.strictEqual(parsed.length, 2);
+  assert.strictEqual(parsed[0].hours, "5.25");
+  assert.strictEqual(parsed[0].status, "worked");
+  assert.strictEqual(parsed[0].confirm, false);
+  assert.strictEqual(parsed[1].notes, "note, with comma");
+  assert.strictEqual(parsed[1].confirm, true);
+  const again = api.parseCSV(api.toCSV(parsed));
+  assert.deepStrictEqual(again, parsed);
+  const here = [
+    { id: "local-dec16", date: "2026-12-16", away: "NYR", home: "PHI", position: "EA", mode: "In-person", start: "17:30", end: "", hours: "", status: "upcoming", confirm: true, notes: "", gameTime: "19:30" }
+  ];
+  const oldHeader = "id,date,away,home,position,mode,start,end,hours,rate,status,confirm,notes\n" +
+    "old-id,2026-12-16,NYR,PHI,EA,In-person,17:30,,5.25,,worked,false,\"Sat, headset\"\n";
+  const merged = api.mergeShiftCSV(here, api.parseCSV("\uFEFF" + oldHeader));
+  assert.strictEqual(merged.updated, 1);
+  assert.strictEqual(merged.added, 0);
+  assert.strictEqual(merged.shifts.length, 1);
+  assert.strictEqual(merged.shifts[0].id, "local-dec16");
+  assert.strictEqual(merged.shifts[0].hours, "5.25");
+  assert.strictEqual(merged.shifts[0].status, "worked");
+  assert.strictEqual(merged.shifts[0].notes, "Sat, headset");
+  assert.strictEqual(merged.shifts[0].gameTime, "19:30");
+  const withNew = api.mergeShiftCSV(merged.shifts, api.parseCSV(csv));
+  assert.strictEqual(withNew.updated, 1);
+  assert.strictEqual(withNew.added, 1);
+  assert.strictEqual(withNew.shifts.length, 2);
+  const backup = api.packBackup({ gt_shifts: here, gt_pays: { "2026-12-30": { amount: 116, at: "2026-12-30" } }, gt_set: { rate: 29 }, gt_calls: { a: [] }, gt_imported: ["nhl-2026-12-16-547"], gt_audit_seen: {} });
+  assert.deepStrictEqual(api.BACKUP_KEYS.every(k => k in backup), true);
+  assert.deepStrictEqual(api.unpackBackup(JSON.stringify(backup)).gt_pays["2026-12-30"].amount, 116);
+  assert.strictEqual(api.unpackBackup("[]"), null);
+});
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);
