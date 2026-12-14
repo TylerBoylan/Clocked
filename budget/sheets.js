@@ -314,6 +314,7 @@ async function sync(reason) {
       S = parseSheet(rowsToRaw(rows)).S; SY.again = true;
     } else S = p.S;
     SY.lastSync = Date.now(); persistSheetCache(); setStatus('ok');
+    if (hasToken() && SY.sheetId && typeof pullJob2Sheet === 'function') { try { await pullJob2Sheet(SY.sheetId, SY.token); } catch (e) { /* keep the last Job2Expected rows */ } }
     if (roll.newMonth && reason !== 'connect') toast('New month: budget carried over' + (roll.added ? ` · ${roll.added} bill${roll.added > 1 ? 's' : ''} added` : ''));
     else if (roll.added) toast(`${roll.added} recurring bill${roll.added > 1 ? 's' : ''} added`);
     safeRender();

@@ -131,6 +131,7 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 </nav>
 <script src="audit.js"></script>
 <script src="calls-speech.js"></script>
+<script src="stacked-bridge.js"></script>
 <script>
 /*LOGIC-START*/
 const TEAMS=["ANA","BOS","BUF","CAR","CBJ","CGY","CHI","COL","DAL","DET","EDM","FLA","LAK","MIN","MTL","NJD","NSH","NYI","NYR","OTT","PHI","PIT","SEA","SJS","STL","TBL","TOR","UTA","VAN","VGK","WPG","WSH"];
@@ -302,7 +303,7 @@ if(!set.phiHomeInPersonFixed){markPhiHomeInPerson(shifts);set.phiHomeInPersonFix
  if(next.join("\n")!==(set.positions||[]).join("\n")){set.positions=next;posChanged=true}
  if(posChanged){/* saved with the rest below */}}
 let imported=JSON.parse(localStorage.getItem("gt_imported")||"[]");
-const save=()=>{localStorage.setItem("gt_imported",JSON.stringify(imported));localStorage.setItem("gt_shifts",JSON.stringify(shifts));localStorage.setItem("gt_set",JSON.stringify(set));localStorage.setItem("gt_pays",JSON.stringify(pays))};save();
+const save=()=>{localStorage.setItem("gt_imported",JSON.stringify(imported));localStorage.setItem("gt_shifts",JSON.stringify(shifts));localStorage.setItem("gt_set",JSON.stringify(set));localStorage.setItem("gt_pays",JSON.stringify(pays));if(window.clockedPublishJob2)window.clockedPublishJob2({shifts,set,pays})};save();
 const today=()=>window.__TODAY__||ymd(new Date()),net=g=>taxEst(g,set).net;
 const fmtD=s=>parseD(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
 const fmtS=s=>parseD(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
@@ -686,6 +687,10 @@ function render(){
   <label>Local Earned Income Tax % (varies by municipality, e.g. Philadelphia ~3.74%)</label><input type="number" step="0.01" id="c-loc" value="${set.localRate}"></div>
   <div class="sub" style="margin-top:6px">Estimate only, not tax advice.</div>
   <button class="pri" id="c-save" style="width:100%;margin-top:14px">Save settings</button></div>
+  <h2>Stacked</h2><div class="card"><div class="sub">Optional. After you sign in, Clocked sends each Job 2 payday to a Job2Expected tab on your Stacked sheet. Skip this and Clocked stays on this phone only.</div>
+  <label for="st-sid">Stacked sheet link</label><input id="st-sid" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">
+  <button class="pri" id="st-connect" style="width:100%;margin-top:8px">Connect Stacked sheet</button>
+  <div class="sub" id="st-status" style="margin-top:8px"></div></div>
   <h2>Schedule</h2><div class="card"><button id="b-sync" style="width:100%">Sync schedule</button><div class="sub" id="sync-at" style="margin-top:8px">Last sync: ${set.lastSync?new Date(set.lastSync).toLocaleString():"never"}</div></div>
   <h2>Backup</h2><div class="card">
   <div class="sub">The old app’s Export CSV has these columns only: id, date, away, home, position, mode, start, end, hours, rate, status, confirm, notes. It does not include paydays marked received, settings, overnight calls, imported-game ids, overnight seen flags, or game time (puck drop) if that phone never got the later export.</div>
@@ -713,6 +718,7 @@ function render(){
   const tg=(a,b,f)=>{$(a).onclick=()=>{$(a).classList.add("on");$(b).classList.remove("on");f&&f()}};
   tg("#t-w2","#t-99");tg("#t-99","#t-w2");tg("#t-stub","#t-det",()=>{$("#t-stubf").classList.remove("hide");$("#t-detf").classList.add("hide")});tg("#t-det","#t-stub",()=>{$("#t-detf").classList.remove("hide");$("#t-stubf").classList.add("hide")});
   $("#b-sync").onclick=()=>syncSchedule(true);
+  const stSid=$("#st-sid");if(stSid){try{stSid.value=localStorage.getItem("gt_stacked_sid")||""}catch(e){}$("#st-connect").onclick=()=>window.clockedStackedConnect&&window.clockedStackedConnect(stSid.value);if(window.clockedStackedStatus)$("#st-status").textContent=window.clockedStackedStatus()}
   let csvPlan=null,jsonPlan=null;
   const readFile=f=>f&&f.text?f.text():Promise.resolve("");
   const previewCsv=t=>{const rows=parseCSV(String(t||"").trim());if(!rows.length){csvPlan=null;$("#b-sum").textContent="No shifts in that file.";$("#b-apply").classList.add("hide");return}
@@ -756,5 +762,5 @@ function registerWorker(){
   });
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
-render();syncSchedule(false);loadAudits();registerWorker();}
+render();syncSchedule(false);loadAudits();registerWorker();if(window.clockedPublishJob2)window.clockedPublishJob2({shifts,set,pays});}
 </script></body></html>
