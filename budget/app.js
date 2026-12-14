@@ -187,7 +187,7 @@ function rollover() {
   const r = rolloverCore(); save(); return r;
 }
 const plannedOf = l => l.hourly && +l.hours ? r2(l.hours * S.settings.rate) : (+l.planned || 0);
-// Sheet transactions win. A Clocked "received" mark counts only when that paycheck is not already in the sheet.
+// One deposit. The Income actual column mirrors the transactions, so the larger of the two is the deposit, not the total of both.
 function shownReceived(l, mk, sheetGot) {
   const txn = sheetGot > 0.004 ? r2(sheetGot) : 0;
   const col = l && +l.actual > 0.004 ? r2(+l.actual) : 0;
@@ -217,17 +217,21 @@ function job2TakeHomeRatio() {
   }
   return best ? best.ratio : null;
 }
-// Landed Job 2 checks use the deposit, not Clocked's gross. Checks still coming use take-home estimated from that ratio.
+// Expected is one amount per line. A check that has not landed yet can use the Clocked estimate
+// in place of the plan. A deposit is Received. It does not replace the plan and it is not added to it.
+// (November Job 2 is planned at $0. Its deposits stay out of Expected, which is the $2,962 plan.)
 function incomePlan(l, mk) {
-  const got = shownReceived(l, mk, lineSheetGot(l, mk)).amt;
-  // A landed Job 2 deposit replaces the planned or estimated amount. It is not added on top.
-  if (l && job2Slot(l.name) && got > 0.004) return got;
   const j = job2Expect(l, mk);
-  if (!j || !(j.games > 0)) return plannedOf(l);
-  if (j.est > 0 && j.gross > j.est + 0.009) return r2(j.est);
-  const ratio = job2TakeHomeRatio();
-  if (ratio > 0 && ratio < 1.0000001) return r2(j.gross * ratio);
-  return j.est > 0 ? r2(j.est) : j.gross;
+  if (j && j.games > 0) {
+    const got = shownReceived(l, mk, lineSheetGot(l, mk)).amt;
+    if (!(got > 0.004)) {
+      if (j.est > 0 && j.gross > j.est + 0.009) return r2(j.est);
+      const ratio = job2TakeHomeRatio();
+      if (ratio > 0 && ratio < 1.0000001) return r2(j.gross * ratio);
+      return j.est > 0 ? r2(j.est) : j.gross;
+    }
+  }
+  return plannedOf(l);
 }
 function job2DueDate(l, j) {
   if (l && l.payDate && l.payDate < today()) return l.payDate;
@@ -269,11 +273,7 @@ function stats(mk) {
   free -= over;
   const lineIds = new Set(m.income.map(l => l.id));
   let expectedInc = 0;
-  for (const l of m.income) {
-    const plan = incomePlan(l, mk);
-    if (job2Slot(l.name)) expectedInc += plan;
-    else expectedInc += Math.max(plan, shownReceived(l, mk, byInc[l.id] || 0).amt);
-  }
+  for (const l of m.income) expectedInc += incomePlan(l, mk);
   for (const [id, v] of Object.entries(byInc)) if (!lineIds.has(id)) expectedInc += v;
   const monthEnd = r2(expectedInc - expectedSpend);
   const budgetLeft = r2(billsDue + free);
