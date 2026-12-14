@@ -675,20 +675,19 @@ function renderHome() {
     $('#e-imp').onclick = () => pickFile();
     return;
   }
-  const closed = mk < cm, outlook = monthOutlook(mk, st), pace = paceInfo(mk, st);
-  const freeNeg = st.free < -0.5;
-  const tone = freeNeg || outlook < -0.5 ? 'over' : pace.state === 'fast' ? 'watch' : 'ok';
-  const toneLabel = tone === 'over' ? 'Over budget' : tone === 'watch' ? 'Spending fast' : 'On track';
-  const D = daysIn(mk), dayN = mk === cm ? +today().slice(8, 10) : 0, daysLeft = mk === cm ? D - dayN + 1 : mk > cm ? D : 0;
-  const per = closed ? 'Month closed' : freeNeg ? 'Everyday spending is over budget' : (daysLeft > 0 && st.free > 0.5 ? `${money0(st.free / daysLeft)}/day for ${daysLeft} day${daysLeft > 1 ? 's' : ''}` : '');
-  const freeCls = freeNeg ? 'red' : tone === 'watch' ? 'amb' : 'grn';
+  const closed = mk < cm, outlook = monthOutlook(mk, st);
+  // Expected income (the Income card's Expected) minus money already spent. Savings stay in Saved.
+  // The everyday budget can be over without changing this number.
+  const left = r2(st.plannedInc - st.spent), overLeft = left < -0.5;
+  const tone = overLeft ? 'over' : 'ok';
+  const everyCls = barCls(st.flexSpent, st.flexBudget) || 'grn';
   const rate = st.expectedInc > 0 ? Math.round(st.saved / st.expectedInc * 100) : null;
-  h += `<div class="card hero ${tone}"><div class="eyebrow">${toneLabel} · ${MN[+mk.slice(5) - 1]}</div>
-   <div class="kicker">${freeNeg ? 'Over everyday spending' : closed ? 'Everyday budget left' : 'Free to spend'}</div>
-   <div class="xl ${freeCls}">${freeNeg ? '−' : ''}${money0(Math.abs(st.free))}</div>
-   <div class="sub">${per}</div>
-   <div class="barlabel"><span>Everyday spending</span><span>${money0(st.flexSpent)} of ${money0(st.flexBudget)}</span></div>
-   <div class="bar"><i class="${barCls(st.flexSpent, st.flexBudget) || 'grn'}" data-w="${pct(st.flexSpent, st.flexBudget)}"></i></div>
+  h += `<div class="card hero ${tone}"><div class="eyebrow">${overLeft ? 'Over' : 'On track'} · ${MN[+mk.slice(5) - 1]}</div>
+   <div class="kicker">Income left this month</div>
+   <div class="xl ${overLeft ? 'red' : 'grn'}">${overLeft ? '−' : '+'}${money0(Math.abs(left))}</div>
+   <div class="sub">Expected income minus spent and set aside</div>
+   <div class="everyday"><div class="barlabel"><span>Everyday spending</span><span class="${everyCls === 'red' ? 'red' : ''}">${money0(st.flexSpent)} of ${money0(st.flexBudget)}</span></div>
+   <div class="bar"><i class="${everyCls}" data-w="${pct(st.flexSpent, st.flexBudget)}"></i></div></div>
    <div class="tally"><span>Spent ${money0(st.spent)}</span><span>Saved ${money0(st.saved)}</span><span class="${st.budgetLeft < -0.5 ? 'red' : ''}">Budget left ${money0(st.budgetLeft)}</span></div>
    <div class="facts">
      <div class="fact"><div><span>Bills still due</span><small>Not part of the daily amount</small></div><b>${money0(st.billsDue)}</b></div>
