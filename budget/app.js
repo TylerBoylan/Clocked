@@ -187,7 +187,7 @@ function rollover() {
   const r = rolloverCore(); save(); return r;
 }
 const plannedOf = l => l.hourly && +l.hours ? r2(l.hours * S.settings.rate) : (+l.planned || 0);
-// Sheet transactions win. A Clocked "received" mark counts only when that paycheck is not already in the sheet.
+// One deposit. The Income actual column mirrors the transactions, so the larger of the two is the deposit, not the total of both.
 function shownReceived(l, mk, sheetGot) {
   const txn = sheetGot > 0.004 ? r2(sheetGot) : 0;
   const col = l && +l.actual > 0.004 ? r2(+l.actual) : 0;
@@ -217,17 +217,21 @@ function job2TakeHomeRatio() {
   }
   return best ? best.ratio : null;
 }
-// Landed Job 2 checks use the deposit, not Clocked's gross. Checks still coming use take-home estimated from that ratio.
+// Expected is one amount per line. A check that has not landed yet can use the Clocked estimate
+// in place of the plan. A deposit is Received. It does not replace the plan and it is not added to it.
+// (November Job 2 is planned at $0. Its deposits stay out of Expected, which is the $2,962 plan.)
 function incomePlan(l, mk) {
-  const got = shownReceived(l, mk, lineSheetGot(l, mk)).amt;
-  // A landed Job 2 deposit replaces the planned or estimated amount. It is not added on top.
-  if (l && job2Slot(l.name) && got > 0.004) return got;
   const j = job2Expect(l, mk);
-  if (!j || !(j.games > 0)) return plannedOf(l);
-  if (j.est > 0 && j.gross > j.est + 0.009) return r2(j.est);
-  const ratio = job2TakeHomeRatio();
-  if (ratio > 0 && ratio < 1.0000001) return r2(j.gross * ratio);
-  return j.est > 0 ? r2(j.est) : j.gross;
+  if (j && j.games > 0) {
+    const got = shownReceived(l, mk, lineSheetGot(l, mk)).amt;
+    if (!(got > 0.004)) {
+      if (j.est > 0 && j.gross > j.est + 0.009) return r2(j.est);
+      const ratio = job2TakeHomeRatio();
+      if (ratio > 0 && ratio < 1.0000001) return r2(j.gross * ratio);
+      return j.est > 0 ? r2(j.est) : j.gross;
+    }
+  }
+  return plannedOf(l);
 }
 function job2DueDate(l, j) {
   if (l && l.payDate && l.payDate < today()) return l.payDate;
@@ -269,11 +273,7 @@ function stats(mk) {
   free -= over;
   const lineIds = new Set(m.income.map(l => l.id));
   let expectedInc = 0;
-  for (const l of m.income) {
-    const plan = incomePlan(l, mk);
-    if (job2Slot(l.name)) expectedInc += plan;
-    else expectedInc += Math.max(plan, shownReceived(l, mk, byInc[l.id] || 0).amt);
-  }
+  for (const l of m.income) expectedInc += incomePlan(l, mk);
   for (const [id, v] of Object.entries(byInc)) if (!lineIds.has(id)) expectedInc += v;
   const monthEnd = r2(expectedInc - expectedSpend);
   const budgetLeft = r2(billsDue + free);
@@ -284,6 +284,41 @@ function stats(mk) {
     monthEnd, billsDue: r2(billsDue), free: r2(free), budgetLeft,
     kept: r2(inc - spent - saved)
   };
+}
+// The savings goal is the monthly budget on savings categories that are not also bills.
+// Roth is a bill set-aside, so its budget is not held back a second time.
+function savingsGoal(mk) {
+  const m = monthData(mk), bills = billSet();
+  let g = 0;
+  for (const c of S.cats) if (c.save && !bills.has(c.id)) g += +m.budgets[c.id] || 0;
+  return r2(g);
+}
+function billsPaid(st) {
+  const bills = billSet();
+  let n = 0;
+  for (const c of S.cats) if (bills.has(c.id)) n += st.byCat[c.id] || 0;
+  return r2(n);
+}
+// Received, minus bills already set aside, minus everyday spending, minus the savings goal.
+function safeSpend(mk, st) {
+  const received = st.inc, paid = billsPaid(st), every = st.flexSpent, goal = savingsGoal(mk);
+  return { received, paid, every, goal, safe: r2(received - paid - every - goal) };
+}
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function daySpan(a, b) { return Math.round((parseD(b) - parseD(a)) / 86400000); }
+// Next paycheck still coming after today. Landed checks and Clocked estimates do not count until they land.
+function nextPaycheck(mk) {
+  const now = today(), m = monthData(mk);
+  let best = null;
+  for (const l of m.income || []) {
+    if (!l.payDate || l.payDate <= now) continue;
+    if (shownReceived(l, mk, lineSheetGot(l, mk)).amt > 0.004) continue;
+    const amt = incomePlan(l, mk);
+    if (!(amt > 0.004)) continue;
+    if (!best || l.payDate < best.date) best = { date: l.payDate, amt };
+    else if (l.payDate === best.date) best.amt = r2(best.amt + amt);
+  }
+  return best;
 }
 // Closed months report what was actually left. The open month projects expected income minus the plan,
 // counting bills that haven't hit yet and any category already over its budget.
@@ -337,7 +372,7 @@ function paceInfo(mk, st) {
 }
 
 /* ---------- ui state ---------- */
-let view = 'home', vMK = curMK(), txF = { q: '', type: 'all', cat: '', scope: 'month' }, planTab = 'cats', incOpen = new Set(), incShut = new Set(), vYear = +curMK().slice(0, 4);
+let view = 'home', vMK = curMK(), txF = { q: '', type: 'all', cat: '', scope: 'month' }, planTab = 'cats', incOpen = new Set(), incShut = new Set(), heroOpen = false, vYear = +curMK().slice(0, 4);
 const TITLES = { home: 'Home', tx: 'Activity', plan: 'Plan', year: 'Year', set: 'Settings' };
 function go(v) {
   if (v === 'add') return txSheet();
@@ -642,7 +677,7 @@ function incomeChecklist(mk, st) {
       state = due ? 'late' : 'due';
       const dueBit = due ? 'Still coming · was due ' + fmtShort(due) : 'Still coming' + (l.payDate && !j ? ' · ' + fmtShort(l.payDate) : '');
       detail = dueBit + (estimate ? ' · ' + estimate : '');
-    } else if (!j && pl > 0 && got + 0.005 < pl) { state = 'partial'; detail = 'Part landed · ' + money(r2(pl - got)) + ' still coming'; }
+    } else if (!j && !job2Slot(l.name) && pl > 0 && got + 0.005 < pl) { state = 'partial'; detail = 'Part landed · ' + money(r2(pl - got)) + ' still coming'; }
     else if (!j && overRx(got, pl)) { state = 'high'; detail = 'Landed more than planned' + (when ? ' · ' + when : ''); }
     else { state = 'in'; detail = 'Landed' + (when ? ' · ' + when : '') + (rec.via === 'clocked' ? ' · received in Clocked' : ''); }
     const mark = state === 'in' ? '✓' : state === 'due' ? '' : '!';
@@ -675,26 +710,28 @@ function renderHome() {
     $('#e-imp').onclick = () => pickFile();
     return;
   }
-  const closed = mk < cm, outlook = monthOutlook(mk, st), pace = paceInfo(mk, st);
-  const freeNeg = st.free < -0.5;
-  const tone = freeNeg || outlook < -0.5 ? 'over' : pace.state === 'fast' ? 'watch' : 'ok';
-  const toneLabel = tone === 'over' ? 'Over budget' : tone === 'watch' ? 'Spending fast' : 'On track';
-  const D = daysIn(mk), dayN = mk === cm ? +today().slice(8, 10) : 0, daysLeft = mk === cm ? D - dayN + 1 : mk > cm ? D : 0;
-  const per = closed ? 'Month closed' : freeNeg ? 'Everyday spending is over budget' : (daysLeft > 0 && st.free > 0.5 ? `${money0(st.free / daysLeft)}/day for ${daysLeft} day${daysLeft > 1 ? 's' : ''}` : '');
-  const freeCls = freeNeg ? 'red' : tone === 'watch' ? 'amb' : 'grn';
-  const rate = st.expectedInc > 0 ? Math.round(st.saved / st.expectedInc * 100) : null;
-  h += `<div class="card hero ${tone}"><div class="eyebrow">${toneLabel} · ${MN[+mk.slice(5) - 1]}</div>
-   <div class="kicker">${freeNeg ? 'Over everyday spending' : closed ? 'Everyday budget left' : 'Free to spend'}</div>
-   <div class="xl ${freeCls}">${freeNeg ? '−' : ''}${money0(Math.abs(st.free))}</div>
-   <div class="sub">${per}</div>
-   <div class="barlabel"><span>Everyday spending</span><span>${money0(st.flexSpent)} of ${money0(st.flexBudget)}</span></div>
-   <div class="bar"><i class="${barCls(st.flexSpent, st.flexBudget) || 'grn'}" data-w="${pct(st.flexSpent, st.flexBudget)}"></i></div>
-   <div class="tally"><span>Spent ${money0(st.spent)}</span><span>Saved ${money0(st.saved)}</span><span class="${st.budgetLeft < -0.5 ? 'red' : ''}">Budget left ${money0(st.budgetLeft)}</span></div>
-   <div class="facts">
-     <div class="fact"><div><span>Bills still due</span><small>Not part of the daily amount</small></div><b>${money0(st.billsDue)}</b></div>
-     <div class="fact"><div><span>${closed ? 'Left that month' : 'Left at month end'}</span><small>${closed ? 'income minus what went out' : 'if you stay on budget'}</small></div><b class="${outlook < -0.5 ? 'red' : 'grn'}">${money0(outlook)}</b></div>
-     <div class="fact"><div><span>Saved</span><small>${rate == null ? 'No expected income yet' : rate + '% of expected income'}</small></div><b>${money0(st.saved)}</b></div>
-   </div></div>`;
+  const closed = mk < cm;
+  const box = safeSpend(mk, st), neg = box.safe < -0.5;
+  const pay = closed ? null : nextPaycheck(mk);
+  const days = pay ? daySpan(today(), pay.date) : (closed ? 0 : daysIn(mk) - (+today().slice(8, 10)) + 1);
+  const per = days > 0 ? box.safe / days : 0;
+  const until = pay ? WD[parseD(pay.date).getDay()] + ' ' + MN[parseD(pay.date).getMonth()].slice(0, 3) + ' ' + parseD(pay.date).getDate() : 'month end';
+  const eyebrow = closed ? 'Left over · ' + MN[+mk.slice(5) - 1] : 'Safe to spend · until ' + until;
+  const sub = !closed && days > 0 ? `${per < -0.5 ? '−' : ''}${money0(Math.abs(per))}/day · ${days} day${days === 1 ? '' : 's'} left${pay ? ' · payday +' + money0(pay.amt) : ''}` : '';
+  const ticks = !closed && days > 0 ? `<div class="safe-days" aria-hidden="true">${Array.from({ length: days }, (_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}${pay ? '<i class="pay"></i>' : ''}</div>` : '';
+  const overEvery = st.flexSpent > st.flexBudget + 0.5;
+  const everyGap = Math.abs(r2(st.flexSpent - st.flexBudget));
+  const everyLine = (st.flexBudget > 0 || st.flexSpent > 0.5) ? `<div class="safe-every ${overEvery ? 'red' : 'grn'}">Everyday ${money0(st.flexSpent)} of ${money0(st.flexBudget)} · ${money0(everyGap)} ${overEvery ? 'over' : 'left'}<span class="chev" aria-hidden="true">›</span></div>` : '';
+  const more = heroOpen ? `<div class="safe-more">
+    <div><span>Landed this month</span><b>${money(box.received)}</b></div>
+    <div><span>Bills &amp; set-asides paid</span><b>−${money(box.paid)}</b></div>
+    <div><span>Everyday spending</span><b>−${money(box.every)}</b></div>
+    ${box.goal > 0.004 ? `<div><span>Held for ${money0(box.goal)} savings goal</span><b>−${money(box.goal)}</b></div>` : ''}
+    <div><span>Safe to spend</span><b class="${neg ? 'red' : 'grn'}">${neg ? '−' : ''}${money(Math.abs(box.safe))}</b></div>
+  </div>` : '';
+  h += `<div class="card hero safe ${neg ? 'over' : 'ok'}" id="hero" role="button" tabindex="0" aria-expanded="${heroOpen}"><div class="eyebrow">${esc(eyebrow)}</div>
+   <div class="safe-num ${neg ? 'red' : 'grn'}">${neg ? '−' : ''}${money0(Math.abs(box.safe))}</div>
+   ${sub ? `<div class="safe-sub">${esc(sub)}</div>` : ''}${ticks}${everyLine}${more}</div>`;
   h += `<h2>Income this month <button class="lnk" id="h-inc">Edit</button></h2><div class="card checks">
    <div class="chksum"><div><span class="tiny">Received</span><b class="grn">${money(st.inc)}</b></div><div><span class="tiny">Expected</span><b>${money(st.plannedInc)}</b></div></div>
    <div class="bar"><i class="grn" data-w="${pct(st.inc, st.plannedInc)}"></i></div>
@@ -713,6 +750,12 @@ function renderHome() {
   $('#v-home').innerHTML = h; bindBanner($('#v-home'));
   animBars('#v-home');
   bindTx($('#v-home'));
+  const hero = $('#hero');
+  if (hero) {
+    const toggle = () => { heroOpen = !heroOpen; renderHome(); };
+    hero.onclick = toggle;
+    hero.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } };
+  }
   const dh = $('#d-hidden'); if (dh) dh.onclick = () => {
     const id = (donutHidden()[0] || {}).id; if (!id) return;
     txF = { q: '', type: 'exp', cat: id, scope: 'month', line: '' }; go('tx');
