@@ -51,8 +51,18 @@ label{font-size:12px;color:var(--mut);display:block;margin:12px 2px 6px}
 .stat small{display:block;font-size:11px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kicker{font-size:13px;font-weight:650;color:#ddd}
 .barlabel{display:flex;justify-content:space-between;gap:8px;margin-top:14px;font-size:12px;color:var(--mut);font-weight:600}
-.hero .everyday{margin-top:12px}.hero .everyday .barlabel{margin-top:0;font-size:11px;font-weight:600}
-.hero .everyday .bar{height:4px;margin-top:4px}
+.hero.safe{padding:12px 14px 10px;cursor:pointer}
+.safe-num{font-size:36px;font-weight:800;letter-spacing:-1.1px;line-height:1;margin:2px 0 4px}
+.safe-sub{font-size:12.5px;font-weight:650;color:#ddd}
+.safe-days{display:flex;gap:3px;margin-top:8px}
+.safe-days i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.16)}
+.safe-days i.on{background:var(--grn)}.safe-days i.pay{background:#fff}
+.safe-every{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;font-weight:650}
+.safe-every .chev{color:var(--mut);font-size:16px;line-height:1}
+.hero[aria-expanded="true"] .chev{display:inline-block;transform:rotate(90deg)}
+.safe-more{margin-top:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08)}
+.safe-more div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:3px 0;color:#ddd}
+.safe-more b{font-weight:700;white-space:nowrap}
 .barlabel + .bar{margin-top:6px}
 .tally{display:flex;flex-wrap:wrap;gap:4px 0;margin-top:12px;font-size:13.5px;font-weight:650;color:#eee}
 .tally span::before{content:"·";margin:0 8px;color:#555;font-weight:500}
