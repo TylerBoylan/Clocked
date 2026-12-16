@@ -114,6 +114,25 @@
     if (now.date === next) return "morning";
     return "late";
   }
+  // The night slate is today's games from noon ET on, and yesterday's games after midnight
+  // until noon (west coast games are still ending). The morning check is the previous
+  // night: yesterday, or the day before when it is still before 6:00 AM ET.
+  function slateDate(now, mode) {
+    if (!now || !now.date) return null;
+    if (mode === "morning") return addDays(now.date, now.hour < 6 ? -2 : -1);
+    if (now.hour < 12) return addDays(now.date, -1);
+    return now.date;
+  }
+  // Schedule payload games: preseason (1), regular season (2), and playoffs (3).
+  // Cancelled and postponed games are not a final-horn snapshot.
+  function includeSlateGame(game) {
+    if (!game || game.id == null) return false;
+    const state = String(game.gameScheduleState || "OK").toUpperCase();
+    if (state === "CNCL" || state === "PPD") return false;
+    const type = game.gameType;
+    if (type != null && type !== 1 && type !== 2 && type !== 3) return false;
+    return true;
+  }
   function decideAction(opts) {
     const mode = opts.mode || "auto";
     const final = !!opts.final;
@@ -122,15 +141,21 @@
     const morningSample = !!opts.morningSample;
     const baselineLate = !!opts.baselineLate;
     if (mode === "sample") return { action: "sample", reason: "sample requested" };
-    if (mode === "baseline") {
+    // Horn capture ignores the clock. A final game with no baseline is saved on
+    // this run. Live games and games that already have a baseline are skipped.
+    if (mode === "horn" || mode === "baseline") {
       if (!final && !opts.force) return { action: "wait", reason: "game is not final" };
       if (hasBaseline && !opts.force) return { action: "done", reason: "baseline already saved" };
-      return { action: "baseline", reason: opts.force ? "forced baseline" : "manual baseline" };
+      return { action: "baseline", reason: mode === "horn" ? "final horn" : (opts.force ? "forced baseline" : "manual baseline") };
     }
     if (mode === "morning") {
-      if (!hasBaseline) return { action: "missed-baseline", reason: "no baseline to compare" };
-      if (hasMorning && !morningSample && !opts.force) return { action: "done", reason: "morning already saved" };
-      return { action: "morning", reason: "manual morning" };
+      if (!hasBaseline) {
+        if (!final && !opts.force) return { action: "wait", reason: "game is not final" };
+        return { action: "missed-baseline", reason: "no baseline to compare" };
+      }
+      if (baselineLate && !opts.force) return { action: "done", reason: "baseline was captured after the night window, so it is not a pre-review snapshot" };
+      if (hasMorning && !morningSample && !opts.force && !opts.refresh) return { action: "done", reason: "morning already saved" };
+      return { action: "morning", reason: opts.refresh ? "morning refresh" : "manual morning" };
     }
     const phase = phaseFor(opts.gameDate, opts.now);
     if (!final) return { action: "wait", reason: "game is not final", phase: phase };
@@ -486,6 +511,88 @@
   function headline(changes) {
     return (changes || []).slice(0, 2).map(c => c.title).join(" · ");
   }
+  // Same mapping as posFor in the Clocked page. Empty role stays blank.
+  function positionForRole(role) {
+    const r = String(role || "").toLowerCase();
+    if (!r) return "";
+    if (r.includes("shot attempts")) {
+      if (r.includes("home")) return "SAH";
+      if (r.includes("visitor") || r.includes("away")) return "SAV";
+      return "SA";
+    }
+    if (r.includes("event analyst")) return "EA";
+    if (r.includes("video") || r.includes("spotter")) return "Spotter";
+    if (r.includes("scor")) return "Scorer";
+    return "Other";
+  }
+  // Philadelphia is in person even when a row was saved as remote. Anywhere else follows the schedule flag.
+  function inPersonGame(sched, home) {
+    const at = String(home || (sched && sched.home) || "").toUpperCase();
+    if (at === "PHI") return true;
+    if (sched && sched.remote === false) return true;
+    return false;
+  }
+  function matchScheduleGame(games, info) {
+    const list = games || [];
+    const id = info && info.id != null && info.id !== "" ? Number(info.id) : null;
+    const date = info && (info.date || info.gameDate);
+    const away = info && (info.away || (info.awayTeam && info.awayTeam.abbrev));
+    const home = info && (info.home || (info.homeTeam && info.homeTeam.abbrev));
+    if (id) {
+      const byId = list.find(g => nhlGameId(g.gameNumber, g.date) === id);
+      if (byId) return byId;
+    }
+    if (date && away && home) return list.find(g => g.date === date && g.away === away && g.home === home) || null;
+    return null;
+  }
+  // Shot attempts (including a goal, which is a shot that scored) belong to SAH or SAV
+  // by the shooting team. Goals, penalties, and every other event belong to EA.
+  // A goal is both, so the role counts can overlap on that one change.
+  function eventRoles(ev, away, home) {
+    if (!ev || !ev.type) return [];
+    const roles = [];
+    const shot = ev.type === "shot-on-goal" || ev.type === "missed-shot" || ev.type === "blocked-shot" || ev.type === "goal";
+    if (shot) {
+      if (ev.team && home && ev.team === home) roles.push("SAH");
+      else if (ev.team && away && ev.team === away) roles.push("SAV");
+    }
+    const shotOnly = ev.type === "shot-on-goal" || ev.type === "missed-shot" || ev.type === "blocked-shot";
+    if (!shotOnly) roles.push("EA");
+    return roles;
+  }
+  function changeRoles(change, away, home) {
+    const set = {};
+    if (!change) return [];
+    eventRoles(change.before, away, home).forEach(r => { set[r] = 1; });
+    eventRoles(change.after, away, home).forEach(r => { set[r] = 1; });
+    if (!change.before && !change.after) eventRoles(change, away, home).forEach(r => { set[r] = 1; });
+    return ["SAH", "SAV", "EA"].filter(r => set[r]);
+  }
+  function roleCounts(changes, away, home) {
+    const counts = { SAH: 0, SAV: 0, EA: 0 };
+    (changes || []).forEach(c => {
+      const roles = c && c.roles && c.roles.length ? c.roles : changeRoles(c, away, home);
+      roles.forEach(r => { if (counts[r] != null) counts[r]++; });
+    });
+    return counts;
+  }
+  // Drop nulls and empty strings so a baseline stays comparable but smaller on disk.
+  function compactValue(value) {
+    if (Array.isArray(value)) return value.map(compactValue);
+    if (value && typeof value === "object") {
+      const out = {};
+      Object.keys(value).forEach(k => {
+        const v = value[k];
+        if (v == null || v === "") return;
+        const next = compactValue(v);
+        if (next == null || next === "") return;
+        if (Array.isArray(next) && !next.length) return;
+        out[k] = next;
+      });
+      return out;
+    }
+    return value;
+  }
   function matchCalls(change, calls, toleranceSec) {
     const tol = toleranceSec == null ? CALL_TOLERANCE_SEC : toleranceSec;
     const keys = {};
@@ -562,9 +669,11 @@
   return {
     DEFAULT_ROLE_PATTERNS, TRACKED_POSITIONS, FINAL_STATES, CALL_TOLERANCE_SEC,
     listedGame, roleTracked, overnightScheduleGames, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
+    slateDate, includeSlateGame, positionForRole, inPersonGame, matchScheduleGame,
     typeLabel, periodLabel, periodKey, clockSeconds, normClock, formatClockTyping, labelize,
     normalizePlay, normalizeGame, rosterIndex, teamIndex,
     diffEvents, countChanges, headline, compareEvents, matchCalls, viewRank, buildSampleEvents,
+    eventRoles, changeRoles, roleCounts, compactValue,
     eventText, primaryPlayer
   };
 });

@@ -1,7 +1,802 @@
 {
-  "updated": "2026-12-13T11:40:03.188Z",
-  "updatedET": "Dec 13, 6:40 AM ET",
+  "updated": "2026-12-16T23:08:40.946Z",
+  "updatedET": "Dec 16, 6:08 PM ET",
+  "nights": [
+    {
+      "date": "2026-12-15",
+      "games": [
+        {
+          "gameId": 2026020536,
+          "date": "2026-12-15",
+          "away": "FLA",
+          "home": "BOS",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.692Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.222Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T00:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020537,
+          "date": "2026-12-15",
+          "away": "CGY",
+          "home": "BUF",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.710Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.329Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T00:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020539,
+          "date": "2026-12-15",
+          "away": "NYR",
+          "home": "NJD",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.730Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.458Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T00:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020540,
+          "date": "2026-12-15",
+          "away": "TBL",
+          "home": "PIT",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.752Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.506Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T00:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020541,
+          "date": "2026-12-15",
+          "away": "CAR",
+          "home": "CBJ",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.769Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.548Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T00:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020538,
+          "date": "2026-12-15",
+          "away": "LAK",
+          "home": "DET",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.787Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.579Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T00:30:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020542,
+          "date": "2026-12-15",
+          "away": "WPG",
+          "home": "STL",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.808Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.612Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T01:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020543,
+          "date": "2026-12-15",
+          "away": "SEA",
+          "home": "NSH",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.825Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.704Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T01:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020544,
+          "date": "2026-12-15",
+          "away": "TOR",
+          "home": "MIN",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.840Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.805Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T01:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020545,
+          "date": "2026-12-15",
+          "away": "NYI",
+          "home": "UTA",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.855Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.910Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T02:00:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        },
+        {
+          "gameId": 2026020546,
+          "date": "2026-12-15",
+          "away": "WSH",
+          "home": "DAL",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": true,
+          "baselineAt": "2026-12-16T23:08:33.872Z",
+          "baselineAtET": "Dec 16, 6:08 PM ET",
+          "morningAt": "2026-12-16T23:08:40.943Z",
+          "morningAtET": "Dec 16, 6:08 PM ET",
+          "startTimeUTC": "2026-12-16T02:30:00Z",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "roles": {
+            "SAH": 0,
+            "SAV": 0,
+            "EA": 0
+          },
+          "headline": "",
+          "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+          "scheduleId": null,
+          "role": null,
+          "position": null,
+          "mine": false,
+          "inPerson": false,
+          "hasDiff": true
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "games": [
+        {
+          "gameId": 2026020516,
+          "scheduleId": "nhl-2026-12-12-516",
+          "date": "2026-12-12",
+          "away": "PIT",
+          "home": "TBL",
+          "role": "Central Scorer - Shot Attempts - Visitor",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": false,
+          "baselineAt": "2026-12-12T23:30:25.155Z",
+          "baselineAtET": "Dec 12, 6:30 PM ET",
+          "morningAt": "2026-12-13T11:40:03.178Z",
+          "morningAtET": "Dec 13, 6:40 AM ET",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "headline": "",
+          "message": "",
+          "hasDiff": true
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "games": [
+        {
+          "gameId": 2026020511,
+          "scheduleId": "nhl-2026-12-11-511",
+          "date": "2026-12-11",
+          "away": "CGY",
+          "home": "PHI",
+          "role": "Event Analyst",
+          "status": "ready",
+          "sample": false,
+          "baselineLate": false,
+          "baselineAt": "2026-12-12T03:14:26.374Z",
+          "baselineAtET": "Dec 11, 10:14 PM ET",
+          "morningAt": "2026-12-12T15:18:32.946Z",
+          "morningAtET": "Dec 12, 10:18 AM ET",
+          "counts": {
+            "added": 0,
+            "removed": 0,
+            "changed": 0
+          },
+          "headline": "",
+          "message": "",
+          "hasDiff": true
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "games": [
+        {
+          "gameId": 2026020499,
+          "scheduleId": null,
+          "date": "2026-12-10",
+          "away": "EDM",
+          "home": "BUF",
+          "role": null,
+          "status": "sample",
+          "sample": true,
+          "baselineLate": true,
+          "baselineAt": "2026-12-11T23:55:51.356Z",
+          "baselineAtET": "Dec 11, 6:55 PM ET",
+          "morningAt": "2026-12-11T23:55:51.363Z",
+          "morningAtET": "Dec 11, 6:55 PM ET",
+          "counts": {
+            "added": 1,
+            "removed": 1,
+            "changed": 2
+          },
+          "headline": "Removed · Penalty · Hooking · Added · Shot on goal",
+          "message": "Sample diff for EDM @ BUF. The baseline is the live public feed. The morning side is a few edited events, not an NHL review.",
+          "hasDiff": true
+        }
+      ]
+    }
+  ],
   "games": [
+    {
+      "gameId": 2026020536,
+      "date": "2026-12-15",
+      "away": "FLA",
+      "home": "BOS",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.692Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.222Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T00:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020537,
+      "date": "2026-12-15",
+      "away": "CGY",
+      "home": "BUF",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.710Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.329Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T00:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020539,
+      "date": "2026-12-15",
+      "away": "NYR",
+      "home": "NJD",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.730Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.458Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T00:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020540,
+      "date": "2026-12-15",
+      "away": "TBL",
+      "home": "PIT",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.752Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.506Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T00:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020541,
+      "date": "2026-12-15",
+      "away": "CAR",
+      "home": "CBJ",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.769Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.548Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T00:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020538,
+      "date": "2026-12-15",
+      "away": "LAK",
+      "home": "DET",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.787Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.579Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T00:30:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020542,
+      "date": "2026-12-15",
+      "away": "WPG",
+      "home": "STL",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.808Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.612Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T01:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020543,
+      "date": "2026-12-15",
+      "away": "SEA",
+      "home": "NSH",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.825Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.704Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T01:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020544,
+      "date": "2026-12-15",
+      "away": "TOR",
+      "home": "MIN",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.840Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.805Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T01:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020545,
+      "date": "2026-12-15",
+      "away": "NYI",
+      "home": "UTA",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.855Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.910Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T02:00:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
+    {
+      "gameId": 2026020546,
+      "date": "2026-12-15",
+      "away": "WSH",
+      "home": "DAL",
+      "status": "ready",
+      "sample": false,
+      "baselineLate": true,
+      "baselineAt": "2026-12-16T23:08:33.872Z",
+      "baselineAtET": "Dec 16, 6:08 PM ET",
+      "morningAt": "2026-12-16T23:08:40.943Z",
+      "morningAtET": "Dec 16, 6:08 PM ET",
+      "startTimeUTC": "2026-12-16T02:30:00Z",
+      "counts": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      },
+      "roles": {
+        "SAH": 0,
+        "SAV": 0,
+        "EA": 0
+      },
+      "headline": "",
+      "message": "Baseline saved Dec 16, 6:08 PM ET, after the night window, so this is not a final-horn snapshot.",
+      "scheduleId": null,
+      "role": null,
+      "position": null,
+      "mine": false,
+      "inPerson": false,
+      "hasDiff": true
+    },
     {
       "gameId": 2026020516,
       "scheduleId": "nhl-2026-12-12-516",
@@ -22,7 +817,8 @@
         "changed": 0
       },
       "headline": "",
-      "message": ""
+      "message": "",
+      "hasDiff": true
     },
     {
       "gameId": 2026020511,
@@ -44,7 +840,8 @@
         "changed": 0
       },
       "headline": "",
-      "message": ""
+      "message": "",
+      "hasDiff": true
     },
     {
       "gameId": 2026020499,
@@ -66,7 +863,8 @@
         "changed": 2
       },
       "headline": "Removed · Penalty · Hooking · Added · Shot on goal",
-      "message": "Sample diff for EDM @ BUF. The baseline is the live public feed. The morning side is a few edited events, not an NHL review."
+      "message": "Sample diff for EDM @ BUF. The baseline is the live public feed. The morning side is a few edited events, not an NHL review.",
+      "hasDiff": true
     }
   ]
 }

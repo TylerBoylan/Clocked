@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Capture a game-night baseline and a next-morning play-by-play, then write the diff.
-// Public NHL API only. A few requests per run: one scoreboard per date, one feed per game that needs a snapshot.
+// Capture every NHL game at the final horn, then diff that baseline against the morning feed.
+// Public NHL API only (api-web.nhle.com). One schedule read and one scoreboard read per slate
+// date, then one play-by-play per game that still needs a snapshot.
 const fs = require("fs");
 const path = require("path");
 const Audit = require("../gigs/audit.js");
@@ -24,9 +25,10 @@ function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
   catch (e) { return fallback; }
 }
-function writeJson(file, data) {
+function writeJson(file, data, compact) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+  const body = compact ? JSON.stringify(data) : JSON.stringify(data, null, 2);
+  fs.writeFileSync(file, body + "\n");
 }
 async function getJson(url) {
   const res = await fetch(url, { headers: { "User-Agent": UA, "Accept": "application/json" } });
@@ -37,28 +39,40 @@ function gameDir(id) { return path.join(AUDIT_DIR, String(id)); }
 function loadSide(id, kind) {
   return readJson(path.join(gameDir(id), kind + ".json"), null);
 }
-
-function trackedGames(schedule, patterns, now, lookback, onlyDate) {
-  const games = (schedule && schedule.games) || [];
-  return games.filter(g => {
-    if (!Audit.roleTracked(g.role, patterns)) return false;
-    if (onlyDate) return g.date === onlyDate;
-    if (!g.date) return false;
-    if (g.date > now.date) return false;
-    const oldest = Audit.addDays(now.date, -lookback);
-    return g.date >= oldest && g.date <= now.date;
-  });
+function abbrev(team) {
+  return team && (team.abbrev || team.teamAbbrev) || null;
 }
 
-function findScoreGame(games, sched) {
-  const id = Audit.nhlGameId(sched.gameNumber, sched.date);
-  const byId = id ? games.find(g => g.id === id) : null;
-  const byTeam = games.find(g => g.awayTeam && g.homeTeam && g.awayTeam.abbrev === sched.away && g.homeTeam.abbrev === sched.home);
-  if (byTeam && byId && byTeam.id !== byId.id) {
-    console.warn("Game number " + sched.gameNumber + " maps to " + id + " but " + sched.away + " @ " + sched.home + " is " + byTeam.id + ". Using the team match.");
-    return byTeam;
+function trackedSchedule(sched, patterns) {
+  return sched && Audit.roleTracked(sched.role, patterns) ? sched : null;
+}
+
+async function discoverSlate(date) {
+  const scheduleUrl = "https://api-web.nhle.com/v1/schedule/" + date;
+  console.log("GET " + scheduleUrl);
+  const schedule = await getJson(scheduleUrl);
+  const day = (schedule.gameWeek || []).find(d => d.date === date);
+  const fromSchedule = ((day && day.games) || []).map(g => Object.assign({ gameDate: g.gameDate || date }, g));
+  let fromScore = [];
+  try {
+    const scoreUrl = "https://api-web.nhle.com/v1/score/" + date;
+    console.log("GET " + scoreUrl);
+    const score = await getJson(scoreUrl);
+    fromScore = (score.games || []).map(g => Object.assign({ gameDate: g.gameDate || date }, g));
+  } catch (e) {
+    console.warn("Scoreboard unavailable, using the schedule states: " + (e && e.message || e));
   }
-  return byTeam || byId || null;
+  const byId = new Map();
+  fromSchedule.forEach(g => { if (g && g.id != null) byId.set(g.id, g); });
+  fromScore.forEach(g => {
+    if (!g || g.id == null) return;
+    const prev = byId.get(g.id);
+    if (!prev) byId.set(g.id, g);
+    else byId.set(g.id, Object.assign({}, prev, g, { gameDate: g.gameDate || prev.gameDate || date }));
+  });
+  const games = [...byId.values()].filter(Audit.includeSlateGame);
+  games.sort((a, b) => String(a.startTimeUTC || "").localeCompare(String(b.startTimeUTC || "")) || (a.id - b.id));
+  return games;
 }
 
 function snapshotDoc(norm, kind, extra) {
@@ -81,13 +95,17 @@ function snapshotDoc(norm, kind, extra) {
 
 function diffDoc(baseline, morning, scheduleMeta) {
   const changes = Audit.diffEvents(baseline.events, morning.events);
+  const away = baseline.away || morning.away;
+  const home = baseline.home || morning.home;
+  changes.forEach(c => { c.roles = Audit.changeRoles(c, away, home); });
   const counts = Audit.countChanges(changes);
+  const roles = Audit.roleCounts(changes, away, home);
   return {
     gameId: baseline.gameId,
     scheduleId: scheduleMeta && scheduleMeta.id || null,
     date: baseline.date || morning.date,
-    away: baseline.away || morning.away,
-    home: baseline.home || morning.home,
+    away: away,
+    home: home,
     role: scheduleMeta && scheduleMeta.role || null,
     sample: !!(morning.sample || baseline.sample),
     baselineCapturedAt: baseline.capturedAt,
@@ -95,9 +113,15 @@ function diffDoc(baseline, morning, scheduleMeta) {
     morningCapturedAt: morning.capturedAt,
     morningCapturedAtET: morning.capturedAtET,
     counts: counts,
+    roles: roles,
     headline: Audit.headline(changes),
     changes: changes
   };
+}
+
+function sameChanges(saved, next) {
+  if (!saved || !next) return false;
+  return JSON.stringify(saved.changes || []) === JSON.stringify(next.changes || []);
 }
 
 function rebuildIndex() {
@@ -106,18 +130,39 @@ function rebuildIndex() {
     fs.readdirSync(AUDIT_DIR).forEach(name => {
       if (name === "config.json" || name === "index.json") return;
       const status = readJson(path.join(AUDIT_DIR, name, "status.json"), null);
-      if (status && status.gameId) games.push(status);
+      if (!status || !status.gameId) return;
+      const entry = Object.assign({}, status, {
+        hasDiff: fs.existsSync(path.join(AUDIT_DIR, name, "diff.json"))
+      });
+      games.push(entry);
     });
   }
-  games.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.gameId - a.gameId));
+  games.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(a.startTimeUTC || "").localeCompare(String(b.startTimeUTC || "")) || (a.gameId - b.gameId));
+  const nights = [];
+  games.forEach(g => {
+    const last = nights[nights.length - 1];
+    if (!last || last.date !== g.date) nights.push({ date: g.date, games: [g] });
+    else last.games.push(g);
+  });
   const updated = new Date().toISOString();
-  const index = { updated: updated, updatedET: Audit.formatET(updated), games: games };
+  const index = { updated: updated, updatedET: Audit.formatET(updated), nights: nights, games: games };
   writeJson(path.join(AUDIT_DIR, "index.json"), index);
   return index;
 }
 
 function writeStatus(meta) {
   writeJson(path.join(gameDir(meta.gameId), "status.json"), meta);
+}
+
+function mineFields(sched, away, home) {
+  const mine = !!sched;
+  return {
+    scheduleId: sched && sched.id || null,
+    role: sched && sched.role || null,
+    position: sched ? Audit.positionForRole(sched.role) : null,
+    mine: mine,
+    inPerson: mine ? Audit.inPersonGame(sched, home || (sched && sched.home)) : false
+  };
 }
 
 async function main() {
@@ -131,43 +176,51 @@ async function main() {
   const dateArg = arg("date", envDate || "");
   const write = has("write") || process.env.AUDIT_WRITE === "1";
   const force = has("force");
+  const refresh = has("refresh") || process.env.AUDIT_REFRESH === "1" || process.env.AUDIT_REFRESH === "true";
   if (mode === "sample" && !gameArg) {
     console.error("Sample mode needs a game id (--game or the workflow game input).");
     process.exit(2);
   }
   const config = readJson(CONFIG_PATH, {});
   const patterns = config.trackedRolePatterns || Audit.DEFAULT_ROLE_PATTERNS;
-  const lookback = config.lookbackDays || 2;
   const now = Audit.etParts(new Date());
+  if (mode === "auto") mode = (now.hour >= 6 && now.hour < 12) ? "morning" : "horn";
   const schedule = readJson(SCHEDULE_PATH, { games: [] });
 
-  console.log("Mode " + mode + (write ? " (write)" : " (dry run)") + " · now " + now.date + " " + String(now.hour).padStart(2, "0") + ":" + String(now.minute).padStart(2, "0") + " ET");
-  console.log("Tracked roles: " + patterns.join(", "));
+  console.log("Mode " + mode + (refresh ? " (refresh)" : "") + (write ? " (write)" : " (dry run)") + " · now " + now.date + " " + String(now.hour).padStart(2, "0") + ":" + String(now.minute).padStart(2, "0") + " ET");
 
   let wrote = false;
+  let failures = 0;
   const jobs = [];
   if (gameArg) {
     const id = Number(gameArg);
-    const sched = (schedule.games || []).find(g => Audit.nhlGameId(g.gameNumber, g.date) === id || (dateArg && g.date === dateArg && String(g.gameNumber) === String(gameArg)));
-    jobs.push({ gameId: id, schedule: sched || null, date: (sched && sched.date) || dateArg || null });
+    const sched = Audit.matchScheduleGame(schedule.games || [], { id: id, date: dateArg || null });
+    jobs.push({
+      gameId: id,
+      schedule: trackedSchedule(sched, patterns),
+      date: (sched && sched.date) || dateArg || null,
+      score: null,
+      startTimeUTC: null
+    });
   } else {
-    const candidates = trackedGames(schedule, patterns, now, lookback, dateArg || null);
-    console.log("Tracked games in window: " + (candidates.length ? candidates.map(g => g.date + " " + g.away + "@" + g.home + " (" + g.role + ")").join("; ") : "none"));
-    const dates = [...new Set(candidates.map(g => g.date))];
-    const boards = {};
-    for (const date of dates) {
-      const url = "https://api-web.nhle.com/v1/score/" + date;
-      console.log("GET " + url);
-      boards[date] = await getJson(url);
-    }
-    candidates.forEach(sched => {
-      const board = boards[sched.date];
-      const found = findScoreGame((board && board.games) || [], sched);
-      if (!found) {
-        console.log("No scoreboard game for " + sched.away + " @ " + sched.home + " on " + sched.date);
-        return;
-      }
-      jobs.push({ gameId: found.id, schedule: sched, date: sched.date, score: found });
+    const slateDate = dateArg || Audit.slateDate(now, mode === "baseline" ? "horn" : mode);
+    console.log("Slate " + slateDate);
+    const slate = await discoverSlate(slateDate);
+    console.log("Games on the slate: " + (slate.length ? slate.map(g => abbrev(g.awayTeam) + "@" + abbrev(g.homeTeam) + " " + (g.gameState || "?")).join("; ") : "none"));
+    slate.forEach(score => {
+      const sched = Audit.matchScheduleGame(schedule.games || [], {
+        id: score.id,
+        date: score.gameDate,
+        away: abbrev(score.awayTeam),
+        home: abbrev(score.homeTeam)
+      });
+      jobs.push({
+        gameId: score.id,
+        schedule: trackedSchedule(sched, patterns),
+        date: score.gameDate || slateDate,
+        score: score,
+        startTimeUTC: score.startTimeUTC || null
+      });
     });
   }
 
@@ -178,150 +231,188 @@ async function main() {
 
   for (const job of jobs) {
     const id = job.gameId;
-    const baseline = loadSide(id, "baseline");
-    const morning = loadSide(id, "morning");
-    let score = job.score;
-    let pbp = null;
-    async function loadPbp() {
-      if (pbp) return pbp;
-      const url = "https://api-web.nhle.com/v1/gamecenter/" + id + "/play-by-play";
-      console.log("GET " + url);
-      pbp = await getJson(url);
-      return pbp;
-    }
-    if (!score && mode !== "sample") {
-      await loadPbp();
-      score = { id: pbp.id, gameState: pbp.gameState, gameDate: pbp.gameDate };
-    }
-    if (mode === "sample" || gameArg) {
-      await loadPbp();
-      if (!score) score = { id: pbp.id, gameState: pbp.gameState, gameDate: pbp.gameDate };
-      job.date = job.date || pbp.gameDate;
-    }
-    const gameDate = job.date || (pbp && pbp.gameDate) || (baseline && baseline.date);
-    const final = Audit.isFinalState(score && score.gameState);
-    const decision = Audit.decideAction({
-      mode: mode,
-      gameDate: gameDate,
-      now: now,
-      final: final,
-      hasBaseline: !!baseline,
-      hasMorning: !!morning,
-      baselineLate: !!(baseline && baseline.late),
-      morningSample: !!(morning && morning.sample),
-      force: force
-    });
-    const label = (job.schedule ? job.schedule.away + " @ " + job.schedule.home : id) + " " + (gameDate || "");
-    console.log(label + " · state " + ((score && score.gameState) || "?") + " · " + decision.action + " — " + decision.reason);
-
-    if (!write) continue;
-    if (decision.action === "wait" || decision.action === "done") continue;
-
-    const sched = job.schedule;
-    if (decision.action === "missed-baseline") {
-      writeStatus({
-        gameId: id,
-        scheduleId: sched && sched.id || null,
-        date: gameDate,
-        away: (sched && sched.away) || (baseline && baseline.away) || null,
-        home: (sched && sched.home) || (baseline && baseline.home) || null,
-        role: sched && sched.role || null,
-        status: "missed-baseline",
-        sample: false,
-        baselineLate: false,
-        message: "The game-night baseline was missed, so overnight changes cannot be compared.",
-        counts: null,
-        headline: ""
+    try {
+      const baseline = loadSide(id, "baseline");
+      const morning = loadSide(id, "morning");
+      let score = job.score;
+      let pbp = null;
+      async function loadPbp() {
+        if (pbp) return pbp;
+        const url = "https://api-web.nhle.com/v1/gamecenter/" + id + "/play-by-play";
+        console.log("GET " + url);
+        pbp = await getJson(url);
+        return pbp;
+      }
+      if ((!score || !score.gameState) && mode !== "sample") {
+        await loadPbp();
+        score = {
+          id: pbp.id,
+          gameState: pbp.gameState,
+          gameDate: pbp.gameDate,
+          awayTeam: pbp.awayTeam,
+          homeTeam: pbp.homeTeam,
+          startTimeUTC: pbp.startTimeUTC || null
+        };
+        job.startTimeUTC = job.startTimeUTC || pbp.startTimeUTC || null;
+      }
+      if (mode === "sample" || (gameArg && !score)) {
+        await loadPbp();
+        if (!score) score = { id: pbp.id, gameState: pbp.gameState, gameDate: pbp.gameDate, awayTeam: pbp.awayTeam, homeTeam: pbp.homeTeam };
+        job.date = job.date || pbp.gameDate;
+        job.startTimeUTC = job.startTimeUTC || pbp.startTimeUTC || null;
+      }
+      const gameDate = job.date || (score && score.gameDate) || (pbp && pbp.gameDate) || (baseline && baseline.date);
+      const away = abbrev(score && score.awayTeam) || (baseline && baseline.away) || (job.schedule && job.schedule.away) || null;
+      const home = abbrev(score && score.homeTeam) || (baseline && baseline.home) || (job.schedule && job.schedule.home) || null;
+      const final = Audit.isFinalState(score && score.gameState);
+      const decision = Audit.decideAction({
+        mode: mode,
+        gameDate: gameDate,
+        now: now,
+        final: final,
+        hasBaseline: !!baseline,
+        hasMorning: !!morning,
+        baselineLate: !!(baseline && baseline.late),
+        morningSample: !!(morning && morning.sample),
+        force: force,
+        refresh: refresh
       });
-      wrote = true;
-      console.log("Recorded missed baseline for " + id);
-      continue;
-    }
+      const label = (away && home ? away + " @ " + home : id) + " " + (gameDate || "");
+      console.log(label + " · state " + ((score && score.gameState) || "?") + " · " + decision.action + " — " + decision.reason);
 
-    await loadPbp();
-    const norm = Audit.normalizeGame(pbp);
-    const phase = Audit.phaseFor(norm.date, now);
-    const late = phase !== "night";
+      if (!write) continue;
+      if (decision.action === "wait" || decision.action === "done") continue;
 
-    if (decision.action === "baseline" || (decision.action === "sample" && !baseline)) {
-      const doc = snapshotDoc(norm, "baseline", {
-        late: late,
-        source: "https://api-web.nhle.com/v1/gamecenter/" + id + "/play-by-play"
-      });
-      writeJson(path.join(gameDir(id), "baseline.json"), doc);
-      wrote = true;
-      console.log("Wrote baseline · " + doc.eventCount + " events · " + doc.capturedAtET + (doc.late ? " (after the 6:00 AM ET window)" : ""));
-      if (decision.action === "baseline") {
-        writeStatus({
+      const sched = job.schedule;
+      const who = mineFields(sched, away, home);
+      if (decision.action === "missed-baseline") {
+        const existing = readJson(path.join(gameDir(id), "status.json"), null);
+        if (existing && existing.status === "missed-baseline" && !force) {
+          console.log("Missed baseline already recorded for " + id);
+          continue;
+        }
+        writeStatus(Object.assign({
           gameId: id,
-          scheduleId: sched && sched.id || null,
+          date: gameDate,
+          away: away,
+          home: home,
+          status: "missed-baseline",
+          sample: false,
+          baselineLate: false,
+          startTimeUTC: job.startTimeUTC || null,
+          message: "The game-night baseline was missed, so overnight changes cannot be compared.",
+          counts: null,
+          roles: null,
+          headline: ""
+        }, who));
+        wrote = true;
+        console.log("Recorded missed baseline for " + id);
+        continue;
+      }
+
+      await loadPbp();
+      const norm = Audit.normalizeGame(pbp);
+      const phase = Audit.phaseFor(norm.date || gameDate, now);
+      const late = phase !== "night";
+      const teams = mineFields(sched, norm.away, norm.home);
+
+      if (decision.action === "baseline" || (decision.action === "sample" && !baseline)) {
+        const doc = snapshotDoc(norm, "baseline", {
+          late: late,
+          source: "https://api-web.nhle.com/v1/gamecenter/" + id + "/play-by-play"
+        });
+        writeJson(path.join(gameDir(id), "baseline.json"), Audit.compactValue(doc), true);
+        wrote = true;
+        console.log("Wrote baseline · " + doc.eventCount + " events · " + doc.capturedAtET + (doc.late ? " (after the night window)" : ""));
+        if (decision.action === "baseline") {
+          writeStatus(Object.assign({
+            gameId: id,
+            date: norm.date,
+            away: norm.away,
+            home: norm.home,
+            status: "baseline",
+            sample: false,
+            baselineLate: !!doc.late,
+            baselineAt: doc.capturedAt,
+            baselineAtET: doc.capturedAtET,
+            startTimeUTC: job.startTimeUTC || pbp.startTimeUTC || null,
+            counts: null,
+            roles: null,
+            headline: "",
+            message: doc.late
+              ? "Baseline saved " + doc.capturedAtET + ", after the night window, so this is not a final-horn snapshot."
+              : "Baseline saved " + doc.capturedAtET + ". The morning diff is taken around 7 AM ET."
+          }, teams));
+        }
+      }
+
+      const baseNow = loadSide(id, "baseline");
+      if (decision.action === "morning" || decision.action === "sample") {
+        let morningDoc;
+        if (decision.action === "sample") {
+          const source = baseNow || snapshotDoc(norm, "baseline", { late: late });
+          morningDoc = snapshotDoc(norm, "morning", {
+            sample: true,
+            late: false,
+            events: Audit.buildSampleEvents(source.events),
+            note: "Sample morning feed. The baseline is the public play-by-play at capture time. A few events were edited so the diff view has something to show. This is not an NHL overnight review."
+          });
+          morningDoc.eventCount = morningDoc.events.length;
+          morningDoc.sample = true;
+        } else {
+          morningDoc = snapshotDoc(norm, "morning", { sample: false, late: phase === "late" });
+        }
+        const diff = diffDoc(baseNow, morningDoc, sched);
+        if (decision.action === "morning" && refresh && !force && sameChanges(morning && readJson(path.join(gameDir(id), "diff.json"), null), diff)) {
+          console.log("Morning unchanged · SAH " + diff.roles.SAH + " · SAV " + diff.roles.SAV + " · EA " + diff.roles.EA);
+          continue;
+        }
+        const storedMorning = Object.assign({}, morningDoc);
+        if (!storedMorning.sample) delete storedMorning.events;
+        writeJson(path.join(gameDir(id), "morning.json"), storedMorning, !storedMorning.sample);
+        writeJson(path.join(gameDir(id), "diff.json"), diff);
+        wrote = true;
+        const status = decision.action === "sample" ? "sample" : "ready";
+        const lateBaseline = !!(baseNow && baseNow.late);
+        writeStatus(Object.assign({
+          gameId: id,
           date: norm.date,
           away: norm.away,
           home: norm.home,
-          role: sched && sched.role || null,
-          status: "baseline",
-          sample: false,
-          baselineLate: !!doc.late,
-          baselineAt: doc.capturedAt,
-          baselineAtET: doc.capturedAtET,
-          counts: null,
-          headline: "",
-          message: doc.late
-            ? "The game-night run never saved a baseline. This copy was taken " + doc.capturedAtET + ", after 6:00 AM ET, so it is not a pre-review snapshot and there is no overnight diff."
-            : "Baseline saved " + doc.capturedAtET + ". The morning diff is taken around 6–7 AM ET."
-        });
+          status: status,
+          sample: diff.sample,
+          baselineLate: lateBaseline,
+          baselineAt: baseNow && baseNow.capturedAt,
+          baselineAtET: baseNow && baseNow.capturedAtET,
+          morningAt: morningDoc.capturedAt,
+          morningAtET: morningDoc.capturedAtET,
+          startTimeUTC: job.startTimeUTC || pbp.startTimeUTC || null,
+          counts: diff.counts,
+          roles: diff.roles,
+          headline: diff.headline,
+          message: diff.sample
+            ? "Sample diff for " + norm.away + " @ " + norm.home + ". The baseline is the live public feed. The morning side is a few edited events, not an NHL review."
+            : (lateBaseline
+              ? "Baseline saved " + ((baseNow && baseNow.capturedAtET) || "") + ", after the night window, so this is not a final-horn snapshot."
+              : "")
+        }, teams));
+        console.log("Wrote " + status + " diff · SAH " + diff.roles.SAH + " · SAV " + diff.roles.SAV + " · EA " + diff.roles.EA + " · removed " + diff.counts.removed + " · added " + diff.counts.added + " · changed " + diff.counts.changed);
+        if (diff.headline) console.log("Top: " + diff.headline);
       }
-    }
-
-    const baseNow = loadSide(id, "baseline");
-    if (decision.action === "morning" || decision.action === "sample") {
-      let morningDoc;
-      if (decision.action === "sample") {
-        const source = baseNow || snapshotDoc(norm, "baseline", { late: late });
-        morningDoc = snapshotDoc(norm, "morning", {
-          sample: true,
-          late: false,
-          events: Audit.buildSampleEvents(source.events),
-          note: "Sample morning feed. The baseline is the public play-by-play at capture time. A few events were edited so the diff view has something to show. This is not an NHL overnight review."
-        });
-        morningDoc.eventCount = morningDoc.events.length;
-        morningDoc.sample = true;
-      } else {
-        morningDoc = snapshotDoc(norm, "morning", { sample: false, late: phase === "late" });
-      }
-      writeJson(path.join(gameDir(id), "morning.json"), morningDoc);
-      wrote = true;
-      const diff = diffDoc(baseNow, morningDoc, sched);
-      writeJson(path.join(gameDir(id), "diff.json"), diff);
-      const status = decision.action === "sample" ? "sample" : "ready";
-      writeStatus({
-        gameId: id,
-        scheduleId: sched && sched.id || null,
-        date: norm.date,
-        away: norm.away,
-        home: norm.home,
-        role: sched && sched.role || null,
-        status: status,
-        sample: diff.sample,
-        baselineLate: !!(baseNow && baseNow.late),
-        baselineAt: baseNow && baseNow.capturedAt,
-        baselineAtET: baseNow && baseNow.capturedAtET,
-        morningAt: morningDoc.capturedAt,
-        morningAtET: morningDoc.capturedAtET,
-        counts: diff.counts,
-        headline: diff.headline,
-        message: diff.sample
-          ? "Sample diff for " + norm.away + " @ " + norm.home + ". The baseline is the live public feed. The morning side is a few edited events, not an NHL review."
-          : ""
-      });
-      console.log("Wrote " + status + " diff · removed " + diff.counts.removed + " · added " + diff.counts.added + " · changed " + diff.counts.changed);
-      if (diff.headline) console.log("Top: " + diff.headline);
+    } catch (e) {
+      failures++;
+      console.error("Failed " + id + ": " + (e && e.stack || e));
     }
   }
 
   if (write && wrote) {
     const index = rebuildIndex();
-    console.log("Index has " + index.games.length + " game(s).");
+    const nights = index.nights.length;
+    console.log("Index has " + index.games.length + " game(s) across " + nights + " night(s).");
+  }
+  if (failures) {
+    console.error(failures + " game(s) failed.");
+    process.exit(1);
   }
 }
 
