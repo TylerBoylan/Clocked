@@ -1,0 +1,22 @@
+{
+  "gameId": 2026020516,
+  "scheduleId": "nhl-2026-12-12-516",
+  "date": "2026-12-12",
+  "away": "PIT",
+  "home": "TBL",
+  "role": "Central Scorer - Shot Attempts - Visitor",
+  "status": "ready",
+  "sample": false,
+  "baselineLate": false,
+  "baselineAt": "2026-12-12T23:30:25.155Z",
+  "baselineAtET": "Dec 12, 6:30 PM ET",
+  "morningAt": "2026-12-13T11:40:03.178Z",
+  "morningAtET": "Dec 13, 6:40 AM ET",
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "changed": 0
+  },
+  "headline": "",
+  "message": ""
+}

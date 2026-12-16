@@ -1,0 +1,311 @@
+{
+  "gameId": 2026020499,
+  "scheduleId": null,
+  "date": "2026-12-10",
+  "away": "EDM",
+  "home": "BUF",
+  "role": null,
+  "sample": true,
+  "baselineCapturedAt": "2026-12-11T23:55:51.356Z",
+  "baselineCapturedAtET": "Dec 11, 6:55 PM ET",
+  "morningCapturedAt": "2026-12-11T23:55:51.363Z",
+  "morningCapturedAtET": "Dec 11, 6:55 PM ET",
+  "counts": {
+    "added": 1,
+    "removed": 1,
+    "changed": 2
+  },
+  "headline": "Removed · Penalty · Hooking · Added · Shot on goal",
+  "changes": [
+    {
+      "kind": "removed",
+      "importance": 370,
+      "eventId": 273,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "11:06",
+      "type": "penalty",
+      "title": "Removed · Penalty · Hooking",
+      "detail": "P1 11:06 · #97 McDavid (EDM) · (-15, -3) · 5 on 6",
+      "fields": [
+        {
+          "field": "event",
+          "label": "Event",
+          "before": "Penalty · Hooking · 2 min · MIN · #97 McDavid (EDM)",
+          "after": ""
+        }
+      ],
+      "before": {
+        "eventId": 273,
+        "period": 1,
+        "periodType": "REG",
+        "time": "11:06",
+        "type": "penalty",
+        "team": "EDM",
+        "players": [
+          {
+            "role": "took",
+            "id": 8478402,
+            "name": "McDavid",
+            "number": 97,
+            "team": "EDM"
+          },
+          {
+            "role": "drawn",
+            "id": 8482803,
+            "name": "Zellweger",
+            "number": 8,
+            "team": "BUF"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": -15,
+          "y": -3
+        },
+        "zone": "N",
+        "reason": null,
+        "penalty": {
+          "desc": "hooking",
+          "duration": 2,
+          "severity": "MIN"
+        },
+        "strength": "5 on 6"
+      },
+      "after": null
+    },
+    {
+      "kind": "added",
+      "importance": 290,
+      "eventId": 990001,
+      "period": 2,
+      "periodType": "REG",
+      "periodLabel": "P2",
+      "time": "08:41",
+      "type": "shot-on-goal",
+      "title": "Added · Shot on goal",
+      "detail": "P2 08:41 · #26 Dahlin (BUF) · Wrist · (72, -8) · 5 on 5",
+      "fields": [
+        {
+          "field": "event",
+          "label": "Event",
+          "before": "",
+          "after": "Shot on goal · #26 Dahlin (BUF) · Wrist"
+        }
+      ],
+      "before": null,
+      "after": {
+        "eventId": 990001,
+        "period": 2,
+        "periodType": "REG",
+        "time": "08:41",
+        "type": "shot-on-goal",
+        "team": "BUF",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8480839,
+            "name": "Dahlin",
+            "number": 26,
+            "team": "BUF"
+          },
+          {
+            "role": "goalie",
+            "id": 8477465,
+            "name": "Jarry",
+            "number": 35,
+            "team": "EDM"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": 72,
+          "y": -8
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      }
+    },
+    {
+      "kind": "changed",
+      "importance": 204,
+      "eventId": 83,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "02:12",
+      "type": "missed-shot",
+      "title": "Type changed · Shot on goal → Missed shot",
+      "detail": "P1 02:12 · #26 Dahlin (BUF) · Wrist · (47, 20) · 5 on 5",
+      "fields": [
+        {
+          "field": "type",
+          "label": "Type",
+          "before": "Shot on goal",
+          "after": "Missed shot"
+        },
+        {
+          "field": "shotType",
+          "label": "Shot type",
+          "before": "Snap",
+          "after": "Wrist"
+        }
+      ],
+      "before": {
+        "eventId": 83,
+        "period": 1,
+        "periodType": "REG",
+        "time": "02:12",
+        "type": "shot-on-goal",
+        "team": "BUF",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8480839,
+            "name": "Dahlin",
+            "number": 26,
+            "team": "BUF"
+          },
+          {
+            "role": "goalie",
+            "id": 8477465,
+            "name": "Jarry",
+            "number": 35,
+            "team": "EDM"
+          }
+        ],
+        "shotType": "snap",
+        "coords": {
+          "x": 47,
+          "y": 20
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 83,
+        "period": 1,
+        "periodType": "REG",
+        "time": "02:12",
+        "type": "missed-shot",
+        "team": "BUF",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8480839,
+            "name": "Dahlin",
+            "number": 26,
+            "team": "BUF"
+          },
+          {
+            "role": "goalie",
+            "id": 8477465,
+            "name": "Jarry",
+            "number": 35,
+            "team": "EDM"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": 47,
+          "y": 20
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      }
+    },
+    {
+      "kind": "changed",
+      "importance": 148,
+      "eventId": 89,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "02:16",
+      "type": "shot-on-goal",
+      "title": "Changed · Coordinates",
+      "detail": "P1 02:16 · #26 Dahlin (BUF) · Slap · (59, -27) · 5 on 5",
+      "fields": [
+        {
+          "field": "coords",
+          "label": "Coordinates",
+          "before": "(47, -21)",
+          "after": "(59, -27)"
+        }
+      ],
+      "before": {
+        "eventId": 89,
+        "period": 1,
+        "periodType": "REG",
+        "time": "02:16",
+        "type": "shot-on-goal",
+        "team": "BUF",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8480839,
+            "name": "Dahlin",
+            "number": 26,
+            "team": "BUF"
+          },
+          {
+            "role": "goalie",
+            "id": 8477465,
+            "name": "Jarry",
+            "number": 35,
+            "team": "EDM"
+          }
+        ],
+        "shotType": "slap",
+        "coords": {
+          "x": 47,
+          "y": -21
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 89,
+        "period": 1,
+        "periodType": "REG",
+        "time": "02:16",
+        "type": "shot-on-goal",
+        "team": "BUF",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8480839,
+            "name": "Dahlin",
+            "number": 26,
+            "team": "BUF"
+          },
+          {
+            "role": "goalie",
+            "id": 8477465,
+            "name": "Jarry",
+            "number": 35,
+            "team": "EDM"
+          }
+        ],
+        "shotType": "slap",
+        "coords": {
+          "x": 59,
+          "y": -27
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      }
+    }
+  ]
+}
