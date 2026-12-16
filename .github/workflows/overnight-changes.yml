@@ -12,6 +12,9 @@
 # Morning: 12:17 UTC (7:17 AM EST / 8:17 AM EDT) diffs every baselined game
 # from the previous night. 14:47 UTC (9:47 AM EST / 10:47 AM EDT) pulls the
 # public feed again and updates a game only when the diff changed.
+# Slates before firstSlateDate in gigs/audits/config.json are skipped, so a
+# run cannot recreate 2026-12-15. The job baselines the current night and
+# diffs only games that already have a baseline.
 #
 # Plain UTC, no timezone field. A timezone key on this repo has not kept a
 # schedule alive, and a crowded minute gets dropped. After this file is
@@ -40,7 +43,7 @@ on:
           - baseline
           - sample
       game:
-        description: "Optional NHL game id, for example 2026020536"
+        description: "Optional NHL game id, for example 2026020547"
         required: false
         type: string
       date:

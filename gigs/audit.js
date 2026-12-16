@@ -123,6 +123,12 @@
     if (now.hour < 12) return addDays(now.date, -1);
     return now.date;
   }
+  // History before the first final-horn night stays on disk. The job does not
+  // baseline it again or write a missed-baseline row for it.
+  function beforeFirstSlate(date, firstSlate) {
+    if (!date || !firstSlate) return false;
+    return String(date) < String(firstSlate);
+  }
   // Schedule payload games: preseason (1), regular season (2), and playoffs (3).
   // Cancelled and postponed games are not a final-horn snapshot.
   function includeSlateGame(game) {
@@ -669,7 +675,7 @@
   return {
     DEFAULT_ROLE_PATTERNS, TRACKED_POSITIONS, FINAL_STATES, CALL_TOLERANCE_SEC,
     listedGame, roleTracked, overnightScheduleGames, positionTracked, isFinalState, nhlGameId, addDays, etParts, formatET, phaseFor, decideAction,
-    slateDate, includeSlateGame, positionForRole, inPersonGame, matchScheduleGame,
+    slateDate, beforeFirstSlate, includeSlateGame, positionForRole, inPersonGame, matchScheduleGame,
     typeLabel, periodLabel, periodKey, clockSeconds, normClock, formatClockTyping, labelize,
     normalizePlay, normalizeGame, rosterIndex, teamIndex,
     diffEvents, countChanges, headline, compareEvents, matchCalls, viewRank, buildSampleEvents,
