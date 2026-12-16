@@ -1,0 +1,22 @@
+{
+  "gameId": 2026020511,
+  "scheduleId": "nhl-2026-12-11-511",
+  "date": "2026-12-11",
+  "away": "CGY",
+  "home": "PHI",
+  "role": "Event Analyst",
+  "status": "ready",
+  "sample": false,
+  "baselineLate": false,
+  "baselineAt": "2026-12-12T03:14:26.374Z",
+  "baselineAtET": "Dec 11, 10:14 PM ET",
+  "morningAt": "2026-12-12T15:18:32.946Z",
+  "morningAtET": "Dec 12, 10:18 AM ET",
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "changed": 0
+  },
+  "headline": "",
+  "message": ""
+}
