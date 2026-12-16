@@ -417,6 +417,123 @@ test("export CSV round-trips and merges onto the same game without a duplicate",
   assert.strictEqual(api.unpackBackup("[]"), null);
 });
 
+test("the night slate and the morning slate follow Eastern Time", () => {
+  assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 21, minute: 0 }, "horn"), "2026-12-16");
+  assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 0, minute: 30 }, "horn"), "2026-12-15");
+  assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 2, minute: 30 }, "horn"), "2026-12-15");
+  assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 7, minute: 17 }, "morning"), "2026-12-15");
+  assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 9, minute: 47 }, "morning"), "2026-12-15");
+  assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 1, minute: 0 }, "morning"), "2026-12-14");
+});
+
+test("final-horn mode baselines a final game and skips the rest", () => {
+  const live = { mode: "horn", final: false, hasBaseline: false, gameDate: "2026-12-15", now: { date: "2026-12-15", hour: 22, minute: 0 } };
+  assert.strictEqual(Audit.decideAction(live).action, "wait");
+  const ready = Object.assign({}, live, { final: true });
+  assert.strictEqual(Audit.decideAction(ready).action, "baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, ready, { hasBaseline: true })).action, "done");
+  const lateClock = { date: "2026-12-16", hour: 19, minute: 0 };
+  assert.strictEqual(Audit.decideAction(Object.assign({}, ready, { now: lateClock })).action, "baseline");
+});
+
+test("morning mode diffs a night baseline and records a miss", () => {
+  const base = { mode: "morning", final: true, gameDate: "2026-12-15", now: { date: "2026-12-16", hour: 7, minute: 17 } };
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: false })).action, "missed-baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: false, final: false })).action, "wait");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: true })).action, "morning");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: true, hasMorning: true })).action, "done");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: true, hasMorning: true, refresh: true })).action, "morning");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: true, baselineLate: true })).action, "done");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, base, { hasBaseline: true, baselineLate: true, force: true })).action, "morning");
+});
+
+test("the slate keeps preseason, regular season, and playoffs", () => {
+  assert.strictEqual(Audit.includeSlateGame({ id: 1, gameType: 1, gameScheduleState: "OK" }), true);
+  assert.strictEqual(Audit.includeSlateGame({ id: 2, gameType: 2 }), true);
+  assert.strictEqual(Audit.includeSlateGame({ id: 3, gameType: 3, gameScheduleState: "OK" }), true);
+  assert.strictEqual(Audit.includeSlateGame({ id: 4, gameType: 2, gameScheduleState: "CNCL" }), false);
+  assert.strictEqual(Audit.includeSlateGame({ id: 5, gameType: 2, gameScheduleState: "PPD" }), false);
+  assert.strictEqual(Audit.includeSlateGame({ id: 6, gameType: 4 }), false);
+  assert.strictEqual(Audit.includeSlateGame({ gameType: 2 }), false);
+});
+
+test("SAH, SAV, and EA counts follow the shooting team", () => {
+  const awayShot = { type: "shot-on-goal", before: ev({ team: "PIT", type: "shot-on-goal" }), after: ev({ team: "PIT", type: "shot-on-goal", shotType: "wrist" }) };
+  const homeShot = { type: "missed-shot", before: null, after: ev({ team: "PHI", type: "missed-shot" }) };
+  const goal = { type: "goal", before: ev({ team: "PIT", type: "goal" }), after: ev({ team: "PIT", type: "goal" }) };
+  const pen = { type: "penalty", before: ev({ team: "PHI", type: "penalty" }), after: null };
+  const hit = { type: "hit", before: ev({ team: "PHI", type: "hit" }), after: ev({ team: "PHI", type: "hit" }) };
+  assert.deepStrictEqual(Audit.changeRoles(awayShot, "PIT", "PHI"), ["SAV"]);
+  assert.deepStrictEqual(Audit.changeRoles(homeShot, "PIT", "PHI"), ["SAH"]);
+  assert.deepStrictEqual(Audit.changeRoles(goal, "PIT", "PHI"), ["SAV", "EA"]);
+  assert.deepStrictEqual(Audit.changeRoles(pen, "PIT", "PHI"), ["EA"]);
+  assert.deepStrictEqual(Audit.changeRoles(hit, "PIT", "PHI"), ["EA"]);
+  assert.deepStrictEqual(Audit.roleCounts([awayShot, homeShot, goal, pen, hit], "PIT", "PHI"), { SAH: 1, SAV: 2, EA: 3 });
+  const blocked = Audit.normalizePlay({
+    eventId: 12,
+    periodDescriptor: { number: 1, periodType: "REG" },
+    timeInPeriod: "04:00",
+    typeDescKey: "blocked-shot",
+    details: { eventOwnerTeamId: 5, shootingPlayerId: 9, xCoord: 40, yCoord: 2, zoneCode: "O" }
+  }, new Map(), { 5: "PIT" });
+  assert.strictEqual(blocked.team, "PIT");
+  assert.deepStrictEqual(Audit.eventRoles(blocked, "PIT", "PHI"), ["SAV"]);
+});
+
+test("a compact baseline diffs clean against the full events", () => {
+  const events = [
+    ev({ eventId: 1, shotType: "snap", coords: { x: 0, y: -4 }, reason: null, penalty: null, strength: "5 on 5" }),
+    ev({ eventId: 2, type: "penalty", shotType: null, coords: null, penalty: { desc: "hooking", duration: 2, severity: "MIN" }, players: [{ role: "took", id: 97, name: "McDavid", number: 97, team: "EDM" }] }),
+    ev({ eventId: 3, type: "goal", team: "PHI", shotType: "wrist" })
+  ];
+  const round = Audit.compactValue(JSON.parse(JSON.stringify(events)));
+  assert.strictEqual(Audit.diffEvents(events, round).length, 0);
+  assert.ok(JSON.stringify(round).length < JSON.stringify(events).length);
+});
+
+test("schedule rows match an NHL id and Philadelphia stays in person", () => {
+  const games = [
+    { id: "nhl-2026-12-16-547", date: "2026-12-16", away: "NYR", home: "PHI", role: "Event Analyst", gameNumber: 547, remote: true },
+    { id: "nhl-2026-12-12-516", date: "2026-12-12", away: "PIT", home: "TBL", role: "Central Scorer - Shot Attempts - Visitor", gameNumber: 516, remote: true }
+  ];
+  assert.strictEqual(Audit.matchScheduleGame(games, { id: 2026020547, date: "2026-12-16", away: "NYR", home: "PHI" }).id, "nhl-2026-12-16-547");
+  assert.strictEqual(Audit.matchScheduleGame(games, { date: "2026-12-12", away: "PIT", home: "TBL" }).role, games[1].role);
+  assert.strictEqual(Audit.positionForRole("Central Scorer - Shot Attempts - Visitor"), "SAV");
+  assert.strictEqual(Audit.positionForRole("Central Scorer - Shot Attempts - Home"), "SAH");
+  assert.strictEqual(Audit.positionForRole("Event Analyst"), "EA");
+  assert.strictEqual(Audit.positionForRole("Central Scorer - Event Analyst"), "EA");
+  assert.strictEqual(Audit.positionForRole("Shot Attempts - Visitor"), "SAV");
+  assert.strictEqual(Audit.inPersonGame(games[0], "PHI"), true);
+  assert.strictEqual(Audit.inPersonGame(games[1], "TBL"), false);
+  assert.strictEqual(Audit.inPersonGame({ remote: false, home: "TBL" }, "TBL"), true);
+});
+
+test("both Overnight pages and the workflow cover the full slate", () => {
+  for (const file of ["gigs/index.html", "apps/clocked/ui/index.html"]) {
+    const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    assert.ok(html.includes("All NHL"), file);
+    assert.ok(html.includes("My shifts"), file);
+    assert.ok(html.includes("auditRoleLine"), file);
+    assert.ok(html.includes('pays "+fmtPay'), file);
+    const audit = html.slice(html.indexOf("function auditPatterns"), html.indexOf("function hasAuditDiff"));
+    assert.ok(audit.includes("pays "), file);
+    assert.ok(!/Remote/.test(audit), file);
+  }
+  const pub = fs.readFileSync(path.join(__dirname, "../apps/clocked/public/audit.js"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "../gigs/audit.js"), "utf8");
+  assert.strictEqual(pub, src);
+  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v16"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v2"'));
+  const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/overnight-changes.yml"), "utf8");
+  assert.ok(yml.includes('cron: "*/30 1-7 * * *"'));
+  assert.ok(yml.includes('cron: "17 12 * * *"'));
+  assert.ok(yml.includes('cron: "47 14 * * *"'));
+  assert.ok(yml.includes("MODE=horn"));
+  assert.ok(yml.includes("MODE=morning"));
+  assert.ok(!fs.existsSync(path.join(__dirname, "../.github/workflows/overnight-changes-backup.yml")));
+  assert.ok(!/ghp_|github_pat_|AKIA/.test(fs.readFileSync(path.join(__dirname, "../gigs/index.html"), "utf8")));
+});
+
 if (failed) {
   console.error(failed + " failed");
   process.exit(1);

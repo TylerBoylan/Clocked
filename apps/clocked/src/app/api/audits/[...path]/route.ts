@@ -4,7 +4,7 @@ import path from "node:path";
 export const dynamic = "force-dynamic";
 
 const SAFE = /^(?:index|config)\.json$|^\d+\/(?:diff|baseline|morning|status)\.json$/;
-const UPSTREAM = "https://tylerboylan.github.io/Penalty-Tracker/gigs/audits/";
+const UPSTREAM = process.env.CLOCKED_AUDITS_UPSTREAM || "https://tylerboylan.github.io/Penalty-Tracker/gigs/audits/";
 
 function safeRelative(parts: string[]): string | null {
   if (parts.length === 0 || parts.some((part) => part === "" || part === "." || part === ".." || part.includes("\\"))) {

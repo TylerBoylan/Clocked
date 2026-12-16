@@ -1,21 +1,21 @@
-# Overnight play-by-play snapshots for Clocked.
+# Final-horn capture and the morning diff for every NHL game on the public
+# schedule (api-web.nhle.com only).
 #
-# Scheduled runs have never been created for this repo. The first workflow
-# landed at 03:10 UTC on Dec 12 with "15 0-11 * * *", and none of the 04:15
-# through 11:15 UTC slots produced a run. GitHub delays new schedules and
-# drops runs when Actions is busy, especially on a crowded minute. The
-# follow-up switched to a timezone field and minute 17. That syntax is valid,
-# but its first slot was 23:17 UTC the same day, and the schedule actor is
-# whoever last edited the cron. A commit from an app does not keep the
-# schedule alive the way a write from the repo owner does.
+# Final horn: every 30 minutes from 01:00 through 07:30 UTC. While New York is
+# on EST that is 8:00 PM through 2:30 AM ET. During EDT it is 9:00 PM through
+# 3:30 AM ET. The extra time on either end is idle: a game that is still live,
+# or that already has a baseline, is skipped. East Coast games that end around
+# 10 PM and West Coast games that end after 1 AM each get a baseline on the
+# first run after FINAL or OFF. A dropped run is covered by the next half
+# hour, so there is no second workflow.
 #
-# These crons are plain UTC, at minute 17, with no timezone field. While New
-# York is on EST they are 6:17 PM through 6:17 AM ET. During EDT they run one
-# hour later, which is still inside the night window and still after 6:00 AM
-# ET for the last run. The backup workflow repeats the same hours at minute 47.
-# If a night is missed, the next run still saves the current feed instead of
-# leaving the game with no file. After this file is merged, disable and
-# re-enable the workflow in the Actions tab so the schedule actor is the owner.
+# Morning: 12:17 UTC (7:17 AM EST / 8:17 AM EDT) diffs every baselined game
+# from the previous night. 14:47 UTC (9:47 AM EST / 10:47 AM EDT) pulls the
+# public feed again and updates a game only when the diff changed.
+#
+# Plain UTC, no timezone field. A timezone key on this repo has not kept a
+# schedule alive, and a crowded minute gets dropped. After this file is
+# merged, disable and re-enable the workflow so the schedule actor is the owner.
 #
 # The job commits gigs/audits with the default GITHUB_TOKEN. No other secrets.
 # Settings → Actions → General → Workflow permissions → Read and write.
@@ -23,28 +23,35 @@ name: Overnight changes
 
 on:
   schedule:
-    - cron: "17 23 * * *"
-    - cron: "17 0-11 * * *"
+    - cron: "*/30 1-7 * * *"
+    - cron: "17 12 * * *"
+    - cron: "47 14 * * *"
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto, baseline, morning, or sample"
+        description: "auto, horn, morning, baseline, or sample"
         required: false
         default: auto
         type: choice
         options:
           - auto
-          - baseline
+          - horn
           - morning
+          - baseline
           - sample
       game:
-        description: "Optional NHL game id, for example 2026020499"
+        description: "Optional NHL game id, for example 2026020536"
         required: false
         type: string
       date:
-        description: "Optional game date YYYY-MM-DD"
+        description: "Optional slate date YYYY-MM-DD"
         required: false
         type: string
+      refresh:
+        description: "Morning only: write again when the public feed changed"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -61,14 +68,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Choose horn or morning
+        run: |
+          set -eu
+          MODE="$INPUT_MODE"
+          REFRESH="$INPUT_REFRESH"
+          if [ "$EVENT" = "schedule" ]; then
+            case "$CRON" in
+              "17 12 * * *") MODE=morning; REFRESH=false ;;
+              "47 14 * * *") MODE=morning; REFRESH=true ;;
+              *) MODE=horn; REFRESH=false ;;
+            esac
+          fi
+          echo "AUDIT_MODE=$MODE" >> "$GITHUB_ENV"
+          if [ "$REFRESH" = "true" ]; then
+            echo "AUDIT_REFRESH=1" >> "$GITHUB_ENV"
+          else
+            echo "AUDIT_REFRESH=0" >> "$GITHUB_ENV"
+          fi
+          echo "Mode $MODE refresh ${REFRESH:-false} cron ${CRON:-dispatch}"
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
+          INPUT_REFRESH: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh && 'true' || 'false' }}
       - name: Snapshot and diff
+        id: snap
+        continue-on-error: true
         run: node scripts/overnight-changes.js --write
         env:
-          AUDIT_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
           AUDIT_GAME: ${{ github.event_name == 'workflow_dispatch' && inputs.game || '' }}
           AUDIT_DATE: ${{ github.event_name == 'workflow_dispatch' && inputs.date || '' }}
           AUDIT_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'sample' && 'true' || 'false' }}
       - name: Commit snapshots
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -78,4 +111,8 @@ jobs:
           else
             git commit -m "Update overnight play-by-play snapshots"
             git push
+          fi
+          if [ "${{ steps.snap.outcome }}" != "success" ]; then
+            echo "Snapshot step failed"
+            exit 1
           fi
