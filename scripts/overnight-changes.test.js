@@ -468,9 +468,16 @@ test("Dec 15 audit files are gone and earlier nights remain", () => {
   for (const root of ["gigs/audits", "apps/clocked/fallback/audits"]) {
     const index = JSON.parse(fs.readFileSync(path.join(__dirname, "..", root, "index.json"), "utf8"));
     assert.ok(Array.isArray(index.games) && Array.isArray(index.nights), root);
-    assert.deepStrictEqual(index.games.map(g => g.date), ["2026-12-12", "2026-12-11", "2026-12-10"], root);
-    assert.deepStrictEqual(index.nights.map(n => n.date), ["2026-12-12", "2026-12-11", "2026-12-10"], root);
-    assert.deepStrictEqual(index.games.map(g => g.gameId), kept, root);
+    assert.deepStrictEqual(index.games.filter(g => g.date < "2026-12-16").map(g => g.date), ["2026-12-12", "2026-12-11", "2026-12-10"], root);
+    ["2026-12-12", "2026-12-11", "2026-12-10"].forEach(date => assert.ok(index.nights.some(n => n.date === date), root + " " + date));
+    assert.ok(!index.nights.some(n => n.date === "2026-12-15"), root);
+    kept.forEach(id => assert.ok(index.games.some(g => g.gameId === id), root + " " + id));
+    ids.forEach(id => assert.ok(!index.games.some(g => g.gameId === id), root + " " + id));
+    index.games.filter(g => g.status === "pending").forEach(g => {
+      assert.ok(g.date >= "2026-12-16", root + " " + g.gameId);
+      assert.strictEqual(g.message, "Waiting for the final horn", root + " " + g.gameId);
+      assert.ok(!g.baselineAt && !g.morningAt, root + " " + g.gameId);
+    });
     assert.strictEqual(index.nights.reduce((n, night) => n + night.games.length, 0), index.games.length, root);
     assert.ok(!JSON.stringify(index).includes("2026-12-15"), root);
     ids.forEach(id => assert.ok(!fs.existsSync(path.join(__dirname, "..", root, String(id))), root + " " + id));
@@ -583,8 +590,8 @@ test("both Overnight pages and the workflow cover the full slate", () => {
   const pub = fs.readFileSync(path.join(__dirname, "../apps/clocked/public/audit.js"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "../gigs/audit.js"), "utf8");
   assert.strictEqual(pub, src);
-  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v16"'));
-  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v2"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v17"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v3"'));
   const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/overnight-changes.yml"), "utf8");
   assert.ok(yml.includes('cron: "*/30 1-7 * * *"'));
   assert.ok(yml.includes('cron: "17 12 * * *"'));

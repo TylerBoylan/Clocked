@@ -8,6 +8,7 @@ const Audit = require("../gigs/audit.js");
 
 const ROOT = path.join(__dirname, "..");
 const AUDIT_DIR = path.join(ROOT, "gigs", "audits");
+const FALLBACK_DIR = path.join(ROOT, "apps/clocked/fallback/audits");
 const CONFIG_PATH = path.join(AUDIT_DIR, "config.json");
 const SCHEDULE_PATH = path.join(ROOT, "gigs", "schedule.json");
 const UA = "Clocked/overnight-changes (https://github.com/TylerBoylan/Penalty-Tracker)";
@@ -147,11 +148,59 @@ function rebuildIndex() {
   const updated = new Date().toISOString();
   const index = { updated: updated, updatedET: Audit.formatET(updated), nights: nights, games: games };
   writeJson(path.join(AUDIT_DIR, "index.json"), index);
+  writeJson(path.join(FALLBACK_DIR, "index.json"), index);
   return index;
+}
+
+function puckET(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(date) + " ET";
 }
 
 function writeStatus(meta) {
   writeJson(path.join(gameDir(meta.gameId), "status.json"), meta);
+  writeJson(path.join(FALLBACK_DIR, String(meta.gameId), "status.json"), meta);
+}
+
+function pendingDoc(job, away, home) {
+  return Object.assign({
+    gameId: job.gameId,
+    date: job.date,
+    away: away,
+    home: home,
+    status: "pending",
+    sample: false,
+    baselineLate: false,
+    startTimeUTC: job.startTimeUTC || null,
+    startET: puckET(job.startTimeUTC),
+    counts: null,
+    roles: null,
+    headline: "",
+    message: "Waiting for the final horn"
+  }, mineFields(job.schedule, away, home));
+}
+
+function samePending(saved, next) {
+  if (!saved || saved.status !== "pending" || !next) return false;
+  const keys = ["date", "away", "home", "startTimeUTC", "startET", "message", "scheduleId", "role", "position", "mine", "inPerson"];
+  return keys.every(key => (saved[key] == null ? null : saved[key]) === (next[key] == null ? null : next[key]));
+}
+
+// A game that is not final stays in the Overnight list with no baseline and no diff.
+function writePending(job, away, home) {
+  const next = pendingDoc(job, away, home);
+  const saved = readJson(path.join(gameDir(job.gameId), "status.json"), null);
+  if (saved && saved.status !== "pending" && saved.status !== "waiting") return false;
+  if (samePending(saved, next)) return false;
+  writeStatus(next);
+  console.log("Waiting · " + (away || "?") + " @ " + (home || "?") + " " + (job.date || "") + (next.startET ? " · " + next.startET : "") + " · no baseline");
+  return true;
 }
 
 function mineFields(sched, away, home) {
@@ -294,6 +343,13 @@ async function main() {
       const label = (away && home ? away + " @ " + home : id) + " " + (gameDate || "");
       console.log(label + " · state " + ((score && score.gameState) || "?") + " · " + decision.action + " — " + decision.reason);
 
+      if (decision.action === "wait" && !baseline && !morning && !Audit.beforeFirstSlate(gameDate, firstSlate)) {
+        if (write) {
+          if (writePending(job, away, home)) wrote = true;
+        } else {
+          console.log("Would list " + label + " as waiting, with no baseline.");
+        }
+      }
       if (!write) continue;
       if (decision.action === "wait" || decision.action === "done") continue;
 
@@ -419,10 +475,35 @@ async function main() {
     }
   }
 
+  if (!gameArg && !dateArg && mode === "morning" && !Audit.beforeFirstSlate(now.date, firstSlate)) {
+    const upcoming = await discoverSlate(now.date);
+    console.log("Upcoming slate " + now.date + ": " + (upcoming.length ? upcoming.map(g => abbrev(g.awayTeam) + "@" + abbrev(g.homeTeam) + " " + (g.gameState || "?")).join("; ") : "none"));
+    for (const score of upcoming) {
+      const gameDate = score.gameDate || now.date;
+      if (Audit.beforeFirstSlate(gameDate, firstSlate) || Audit.isFinalState(score.gameState)) continue;
+      if (loadSide(score.id, "baseline") || loadSide(score.id, "morning")) continue;
+      const awayName = abbrev(score.awayTeam);
+      const homeName = abbrev(score.homeTeam);
+      const sched = trackedSchedule(Audit.matchScheduleGame(schedule.games || [], {
+        id: score.id,
+        date: gameDate,
+        away: awayName,
+        home: homeName
+      }), patterns);
+      const pendingJob = { gameId: score.id, date: gameDate, startTimeUTC: score.startTimeUTC || null, schedule: sched };
+      if (write) {
+        if (writePending(pendingJob, awayName, homeName)) wrote = true;
+      } else {
+        console.log("Would list " + awayName + " @ " + homeName + " " + gameDate + " as waiting, with no baseline.");
+      }
+    }
+  }
+
   if (write && wrote) {
     const index = rebuildIndex();
     const nights = index.nights.length;
-    console.log("Index has " + index.games.length + " game(s) across " + nights + " night(s).");
+    const pending = index.games.filter(g => g.status === "pending").length;
+    console.log("Index has " + index.games.length + " game(s) across " + nights + " night(s), " + pending + " waiting for the final horn.");
   }
   if (failures) {
     console.error(failures + " game(s) failed.");
