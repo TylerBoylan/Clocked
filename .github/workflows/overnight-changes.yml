@@ -1,10 +1,12 @@
 # Final-horn capture and the morning diff for every NHL game on the public
 # schedule (api-web.nhle.com only).
 #
-# Final horn: every 30 minutes from 01:00 through 07:30 UTC. While New York is
-# on EST that is 8:00 PM through 2:30 AM ET. During EDT it is 9:00 PM through
-# 3:30 AM ET. The extra time on either end is idle: a game that is still live,
-# or that already has a baseline, is skipped. East Coast games that end around
+# Final horn: at :07 and :37 past the hour from 01:07 through 07:37 UTC
+# (cron 7,37 1-7 * * *). While New York is on EST that is 8:07 PM through
+# 2:37 AM ET. During EDT it is 9:07 PM through 3:37 AM ET. Those minutes sit
+# off :00 and :30, which GitHub Actions drops when the minute is crowded.
+# The extra time on either end is idle: a game that is still live, or that
+# already has a baseline, is skipped. East Coast games that end around
 # 10 PM and West Coast games that end after 1 AM each get a baseline on the
 # first run after FINAL or OFF. A dropped run is covered by the next half
 # hour, so there is no second workflow.
@@ -17,8 +19,9 @@
 # diffs only games that already have a baseline.
 #
 # Plain UTC, no timezone field. A timezone key on this repo has not kept a
-# schedule alive, and a crowded minute gets dropped. After this file is
-# merged, disable and re-enable the workflow so the schedule actor is the owner.
+# schedule alive. :07 and :37 avoid the crowded :00 and :30 minutes. After
+# this file is merged, disable and re-enable the workflow so the schedule
+# actor is the owner.
 #
 # The job commits gigs/audits with the default GITHUB_TOKEN. No other secrets.
 # Settings → Actions → General → Workflow permissions → Read and write.
@@ -26,7 +29,7 @@ name: Overnight changes
 
 on:
   schedule:
-    - cron: "*/30 1-7 * * *"
+    - cron: "7,37 1-7 * * *"
     - cron: "17 12 * * *"
     - cron: "47 14 * * *"
   workflow_dispatch:

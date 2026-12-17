@@ -586,14 +586,24 @@ test("both Overnight pages and the workflow cover the full slate", () => {
     const audit = html.slice(html.indexOf("function auditPatterns"), html.indexOf("function hasAuditDiff"));
     assert.ok(audit.includes("pays "), file);
     assert.ok(!/Remote/.test(audit), file);
+    assert.ok(html.includes("Run workflow"), file);
+    assert.ok(html.includes("https://github.com/TylerBoylan/Penalty-Tracker/actions/workflows/overnight-changes.yml"), file);
+    assert.ok(html.includes("paste it in Game on GitHub Actions"), file);
+    assert.ok(html.includes('window.open(WORKFLOW_URL,"_blank","noopener,noreferrer")'), file);
+    assert.ok(!/ghp_|github_pat_|AKIA/.test(html), file);
   }
   const pub = fs.readFileSync(path.join(__dirname, "../apps/clocked/public/audit.js"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "../gigs/audit.js"), "utf8");
   assert.strictEqual(pub, src);
-  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v17"'));
-  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v3"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v18"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v4"'));
   const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/overnight-changes.yml"), "utf8");
-  assert.ok(yml.includes('cron: "*/30 1-7 * * *"'));
+  assert.ok(yml.includes('cron: "7,37 1-7 * * *"'));
+  assert.ok(!yml.includes("*/30 1-7"));
+  assert.ok(yml.includes("8:07 PM"));
+  assert.ok(yml.includes("2:37 AM"));
+  assert.ok(yml.includes("9:07 PM"));
+  assert.ok(yml.includes("3:37 AM"));
   assert.ok(yml.includes('cron: "17 12 * * *"'));
   assert.ok(yml.includes('cron: "47 14 * * *"'));
   assert.ok(yml.includes("MODE=horn"));

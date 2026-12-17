@@ -123,6 +123,9 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 .micline{min-height:1.2em;margin:8px 2px 0;font-size:13px;color:#ccc}
 .callgrid button.heard{box-shadow:0 0 0 2px #fff}
 #a-save:disabled{background:#2a2a2a;color:#777}
+.runflow{padding:12px 14px}
+.runflow .pri{width:100%}
+.runflow .gid{margin:8px 0 0;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.03em;user-select:all;-webkit-user-select:all}
 </style></head><body>
 <header><h1 id="ttl">Home</h1><button class="icb" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 <div id="v-dash" class="view"></div><div id="v-shifts" class="view hide"></div><div id="v-form" class="view hide"></div><div id="v-cal" class="view hide"></div><div id="v-pay" class="view hide"></div><div id="v-audit" class="view hide"></div><div id="v-set" class="view hide"></div>
@@ -503,6 +506,52 @@ function ensureDiff(g){
   auditDiffs[id]=false;
   fetch("audits/"+id+"/diff.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditDiffs[id]=d;if(view==="audit")render()}).catch(()=>{auditDiffs[id]=null;if(view==="audit")render()});
 }
+const WORKFLOW_URL="https://github.com/TylerBoylan/Penalty-Tracker/actions/workflows/overnight-changes.yml";
+function auditNhlId(g){
+  if(!g)return "";
+  const direct=g.gameId!=null?String(g.gameId):"";
+  if(/^20\d{8}$/.test(direct))return direct;
+  if(!window.Audit)return direct;
+  const sched=auditScheduleHit(g);
+  const num=sched&&sched.gameNumber!=null?sched.gameNumber:(g.gameNumber!=null?g.gameNumber:direct);
+  const id=Audit.nhlGameId(num,(sched&&sched.date)||g.date);
+  return id?String(id):direct;
+}
+function legacyCopy(text){
+  let ok=false;
+  const ta=document.createElement("textarea");
+  ta.value=text;
+  ta.setAttribute("readonly","");
+  ta.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try{ok=document.execCommand("copy")}catch(e){}
+  ta.remove();
+  if(!ok){
+    const el=$("#a-gid");
+    if(el&&document.createRange&&window.getSelection){
+      const range=document.createRange();
+      range.selectNodeContents(el);
+      const sel=window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+  return ok;
+}
+function runWorkflow(id){
+  const popup=window.open(WORKFLOW_URL,"_blank","noopener,noreferrer");
+  if(popup){try{popup.opener=null}catch(e){}}
+  if(!id){toast("Open the workflow and paste the game ID");return}
+  const copied=`Game ID ${id} copied — paste it in Game on GitHub Actions`;
+  const shown=`Game ID ${id} — paste it in Game on GitHub Actions`;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(String(id)).then(()=>toast(copied)).catch(()=>toast(legacyCopy(String(id))?copied:shown));
+    return;
+  }
+  toast(legacyCopy(String(id))?copied:shown);
+}
 function renderAudit(){
   const g=findAudit(auditKey);
   if(!g||!visibleAudit(g)){$("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Overnight</button><div class="card sub">That game isn’t in the overnight list.</div>`;$("#a-back").onclick=()=>{auditKey=null;show("audit")};return}
@@ -538,8 +587,11 @@ function renderAudit(){
   }).join("")||'<div class="sub">None yet. Log a thumbs up, a red X, or a 50/50 while the game is fresh.</div>';
   const mineLine=auditMineLine(g);
   const tone=auditIsMine(g)?(auditInPerson(g)?" mine fly":" mine"):"";
+  const nhlId=auditNhlId(g);
+  const runHtml=`<div class="card runflow"><button type="button" class="pri" id="a-run">Run workflow</button><div class="sub gid" id="a-gid">${nhlId?"Game ID "+esc(nhlId):"Game ID unavailable"}</div></div>`;
   $("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Overnight</button>
   <div class="card audit-card${tone}" style="margin-top:8px"><div style="font-weight:800;font-size:20px">${esc(g.away||"—")} @ ${esc(g.home||"—")}</div><div class="sub">${g.date?fmtD(g.date):""}${mineLine?" · "+esc(mineLine):""}${g.sample?' · <span class="pill sample">Sample</span>':""}</div>${when?`<div class="sub" style="margin-top:4px">${esc(when)}</div>`:""}</div>
+  ${runHtml}
   ${g.sample?'<div class="banner">Sample diff. The baseline is the live public play-by-play. The morning side is a few edited events so this page has something to show. It is not an NHL overnight review.</div>':""}
   ${!g.sample&&g.baselineLate&&g.message?`<div class="banner">${esc(g.message)}</div>`:""}
   ${counts}${list}
@@ -557,6 +609,8 @@ function renderAudit(){
   <div class="sub" id="a-heard" style="margin-top:8px"></div>
   <div style="margin-top:12px">${callHtml}</div></div>`;
   $("#a-back").onclick=()=>{auditKey=null;show("audit")};
+  const runBtn=$("#a-run");
+  if(runBtn)runBtn.onclick=()=>runWorkflow(nhlId);
   $$("#v-audit [data-acall]").forEach(b=>b.onclick=()=>{
     const time=normClock($("#a-time").value);
     if(!time){alert("Enter a period time like 11:06");return}
@@ -816,7 +870,7 @@ function render(){
   $("#b-json-apply").onclick=()=>{if(!jsonPlan)return;shifts=jsonPlan.gt_shifts;pays=jsonPlan.gt_pays||{};set=Object.assign({},DEF_SET,jsonPlan.gt_set||{});calls=jsonPlan.gt_calls||{};imported=Array.isArray(jsonPlan.gt_imported)?jsonPlan.gt_imported:[];auditSeen=jsonPlan.gt_audit_seen||{};save();saveCalls();localStorage.setItem("gt_audit_seen",JSON.stringify(auditSeen));toast("Backup restored");show("set")};
  }
 }
-function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,.3)";document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;t.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:16px;font-size:14px;line-height:1.35;text-align:center;z-index:999;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:min(92vw,340px)";document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 function syncSchedule(manual){if(typeof fetch!=="function")return Promise.resolve();
  return fetch("schedule.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   const games=(d&&d.games)||[];
