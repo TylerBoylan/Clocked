@@ -586,7 +586,13 @@ test("both Overnight pages and the workflow cover the full slate", () => {
     const audit = html.slice(html.indexOf("function auditPatterns"), html.indexOf("function hasAuditDiff"));
     assert.ok(audit.includes("pays "), file);
     assert.ok(!/Remote/.test(audit), file);
-    assert.ok(html.includes("Run workflow"), file);
+    assert.ok(html.includes("Check now"), file);
+    assert.ok(html.includes("https://clocked-overnight-audits.tylerboylan.workers.dev"), file);
+    assert.ok(html.includes('AUDIT_ORIGIN+"/audits/"+rel'), file);
+    assert.ok(html.includes('read("audits/"+rel+q)'), file);
+    assert.ok(html.includes('fetch(AUDIT_ORIGIN+"/run?mode=auto",{method:"POST",cache:"no-store"})'), file);
+    assert.ok(html.includes("Already checked recently"), file);
+    assert.ok(html.includes('toast("Updated")'), file);
     assert.ok(html.includes("https://github.com/TylerBoylan/Penalty-Tracker/actions/workflows/overnight-changes.yml"), file);
     assert.ok(html.includes("paste it in Game on GitHub Actions"), file);
     assert.ok(html.includes('window.open(WORKFLOW_URL,"_blank","noopener,noreferrer")'), file);
@@ -595,8 +601,11 @@ test("both Overnight pages and the workflow cover the full slate", () => {
   const pub = fs.readFileSync(path.join(__dirname, "../apps/clocked/public/audit.js"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "../gigs/audit.js"), "utf8");
   assert.strictEqual(pub, src);
-  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v18"'));
-  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v4"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v19"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v5"'));
+  const route = fs.readFileSync(path.join(__dirname, "../apps/clocked/src/app/api/audits/[...path]/route.ts"), "utf8");
+  assert.ok(route.includes('process.env.CLOCKED_AUDITS_UPSTREAM || "https://clocked-overnight-audits.tylerboylan.workers.dev/audits"'));
+  assert.ok(route.includes("upstreamUrl(rel)"));
   const yml = fs.readFileSync(path.join(__dirname, "../.github/workflows/overnight-changes.yml"), "utf8");
   assert.ok(yml.includes('cron: "7,37 1-7 * * *"'));
   assert.ok(!yml.includes("*/30 1-7"));
