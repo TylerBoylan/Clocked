@@ -1,0 +1,20 @@
+{
+  "gameId": 2026020547,
+  "date": "2026-12-16",
+  "away": "NYR",
+  "home": "PHI",
+  "status": "pending",
+  "sample": false,
+  "baselineLate": false,
+  "startTimeUTC": "2026-12-17T00:30:00Z",
+  "startET": "7:30 PM ET",
+  "counts": null,
+  "roles": null,
+  "headline": "",
+  "message": "Waiting for the final horn",
+  "scheduleId": "nhl-2026-12-16-547",
+  "role": "Event Analyst",
+  "position": "EA",
+  "mine": true,
+  "inPerson": true
+}
