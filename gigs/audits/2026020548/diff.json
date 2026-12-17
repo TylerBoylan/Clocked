@@ -8,19 +8,19 @@
   "sample": false,
   "baselineCapturedAt": "2026-12-17T05:12:36.997Z",
   "baselineCapturedAtET": "Dec 17, 12:12 AM ET",
-  "morningCapturedAt": "2026-12-17T13:37:07.876Z",
-  "morningCapturedAtET": "Dec 17, 8:37 AM ET",
+  "morningCapturedAt": "2026-12-17T19:24:44.696Z",
+  "morningCapturedAtET": "Dec 17, 2:24 PM ET",
   "counts": {
-    "added": 0,
+    "added": 1,
     "removed": 1,
-    "changed": 1
+    "changed": 2
   },
   "roles": {
-    "SAH": 0,
+    "SAH": 1,
     "SAV": 1,
-    "EA": 1
+    "EA": 2
   },
-  "headline": "Removed · Missed shot · Changed · Team, Zone, Won",
+  "headline": "Removed · Missed shot · Added · Giveaway",
   "changes": [
     {
       "kind": "removed",
@@ -76,6 +76,150 @@
       "after": null,
       "roles": [
         "SAV"
+      ]
+    },
+    {
+      "kind": "added",
+      "importance": 262,
+      "eventId": 1431,
+      "period": 3,
+      "periodType": "REG",
+      "periodLabel": "P3",
+      "time": "18:47",
+      "type": "giveaway",
+      "title": "Added · Giveaway",
+      "detail": "P3 18:47 · #92 Holmstrom (NYI) · (55, -16) · 6 on 4",
+      "fields": [
+        {
+          "field": "event",
+          "label": "Event",
+          "before": "",
+          "after": "Giveaway · #92 Holmstrom (NYI)"
+        }
+      ],
+      "before": null,
+      "after": {
+        "eventId": 1431,
+        "period": 3,
+        "periodType": "REG",
+        "time": "18:47",
+        "type": "giveaway",
+        "team": "NYI",
+        "players": [
+          {
+            "role": "player",
+            "id": 8481601,
+            "name": "Holmstrom",
+            "number": 92,
+            "team": "NYI"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": 55,
+          "y": -16
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "6 on 4"
+      },
+      "roles": [
+        "EA"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 190,
+      "eventId": 111,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "04:00",
+      "type": "shot-on-goal",
+      "title": "Type changed · Missed shot → Shot on goal",
+      "detail": "P1 04:00 · #7 Toews (COL) · Wrist · (-58, 10) · 4 on 5",
+      "fields": [
+        {
+          "field": "type",
+          "label": "Type",
+          "before": "Missed shot",
+          "after": "Shot on goal"
+        },
+        {
+          "field": "reason",
+          "label": "Reason",
+          "before": "Hit Crossbar",
+          "after": ""
+        }
+      ],
+      "before": {
+        "eventId": 111,
+        "period": 1,
+        "periodType": "REG",
+        "time": "04:00",
+        "type": "missed-shot",
+        "team": "COL",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8478038,
+            "name": "Toews",
+            "number": 7,
+            "team": "COL"
+          },
+          {
+            "role": "goalie",
+            "id": 8473575,
+            "name": "Varlamov",
+            "number": 40,
+            "team": "NYI"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": -58,
+          "y": 10
+        },
+        "zone": "O",
+        "reason": "hit-crossbar",
+        "strength": "4 on 5"
+      },
+      "after": {
+        "eventId": 111,
+        "period": 1,
+        "periodType": "REG",
+        "time": "04:00",
+        "type": "shot-on-goal",
+        "team": "COL",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8478038,
+            "name": "Toews",
+            "number": 7,
+            "team": "COL"
+          },
+          {
+            "role": "goalie",
+            "id": 8473575,
+            "name": "Varlamov",
+            "number": 40,
+            "team": "NYI"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": -58,
+          "y": 10
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "4 on 5"
+      },
+      "roles": [
+        "SAH"
       ]
     },
     {
