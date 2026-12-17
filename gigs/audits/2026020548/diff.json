@@ -1,0 +1,186 @@
+{
+  "gameId": 2026020548,
+  "scheduleId": null,
+  "date": "2026-12-16",
+  "away": "NYI",
+  "home": "COL",
+  "role": null,
+  "sample": false,
+  "baselineCapturedAt": "2026-12-17T05:12:36.997Z",
+  "baselineCapturedAtET": "Dec 17, 12:12 AM ET",
+  "morningCapturedAt": "2026-12-17T13:37:07.876Z",
+  "morningCapturedAtET": "Dec 17, 8:37 AM ET",
+  "counts": {
+    "added": 0,
+    "removed": 1,
+    "changed": 1
+  },
+  "roles": {
+    "SAH": 0,
+    "SAV": 1,
+    "EA": 1
+  },
+  "headline": "Removed · Missed shot · Changed · Team, Zone, Won",
+  "changes": [
+    {
+      "kind": "removed",
+      "importance": 336,
+      "eventId": 1004,
+      "period": 3,
+      "periodType": "REG",
+      "periodLabel": "P3",
+      "time": "10:28",
+      "type": "missed-shot",
+      "title": "Removed · Missed shot",
+      "detail": "P3 10:28 · #71 Hutton (NYI) · Wrist · (33, 21) · 4 on 5",
+      "fields": [
+        {
+          "field": "event",
+          "label": "Event",
+          "before": "Missed shot · #71 Hutton (NYI) · Wrist · Wide Left",
+          "after": ""
+        }
+      ],
+      "before": {
+        "eventId": 1004,
+        "period": 3,
+        "periodType": "REG",
+        "time": "10:28",
+        "type": "missed-shot",
+        "team": "NYI",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8477018,
+            "name": "Hutton",
+            "number": 71,
+            "team": "NYI"
+          },
+          {
+            "role": "goalie",
+            "id": 8484996,
+            "name": "Nabokov",
+            "number": 30,
+            "team": "COL"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": 33,
+          "y": 21
+        },
+        "zone": "O",
+        "reason": "wide-left",
+        "strength": "4 on 5"
+      },
+      "after": null,
+      "roles": [
+        "SAV"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 152,
+      "eventId": 995,
+      "period": 3,
+      "periodType": "REG",
+      "periodLabel": "P3",
+      "time": "10:28",
+      "type": "faceoff",
+      "title": "Changed · Team, Zone, Won",
+      "detail": "P3 10:28 · #14 Horvat (NYI) · (69, 22) · 4 on 5",
+      "fields": [
+        {
+          "field": "team",
+          "label": "Team",
+          "before": "COL",
+          "after": "NYI"
+        },
+        {
+          "field": "zone",
+          "label": "Zone",
+          "before": "D",
+          "after": "O"
+        },
+        {
+          "field": "player:won",
+          "label": "Won",
+          "before": "#10 Roy (COL)",
+          "after": "#14 Horvat (NYI)"
+        },
+        {
+          "field": "player:lost",
+          "label": "Lost",
+          "before": "#14 Horvat (NYI)",
+          "after": "#11 Nelson (COL)"
+        }
+      ],
+      "before": {
+        "eventId": 995,
+        "period": 3,
+        "periodType": "REG",
+        "time": "10:28",
+        "type": "faceoff",
+        "team": "COL",
+        "players": [
+          {
+            "role": "won",
+            "id": 8478462,
+            "name": "Roy",
+            "number": 10,
+            "team": "COL"
+          },
+          {
+            "role": "lost",
+            "id": 8477500,
+            "name": "Horvat",
+            "number": 14,
+            "team": "NYI"
+          }
+        ],
+        "coords": {
+          "x": 69,
+          "y": 22
+        },
+        "zone": "D",
+        "strength": "4 on 5"
+      },
+      "after": {
+        "eventId": 995,
+        "period": 3,
+        "periodType": "REG",
+        "time": "10:28",
+        "type": "faceoff",
+        "team": "NYI",
+        "players": [
+          {
+            "role": "won",
+            "id": 8477500,
+            "name": "Horvat",
+            "number": 14,
+            "team": "NYI"
+          },
+          {
+            "role": "lost",
+            "id": 8475754,
+            "name": "Nelson",
+            "number": 11,
+            "team": "COL"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": 69,
+          "y": 22
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "4 on 5"
+      },
+      "roles": [
+        "EA"
+      ]
+    }
+  ]
+}
