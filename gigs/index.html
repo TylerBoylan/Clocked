@@ -499,14 +499,23 @@ function renderAuditList(){
   document.querySelectorAll("#v-audit [data-audit]").forEach(c=>c.onclick=()=>openAudit(c.dataset.audit));
 }
 function hasAuditDiff(g){return !!(g&&g.gameId!=null&&g.hasDiff!==false&&(g.status==="sample"||g.status==="ready"||g.counts||g.hasDiff))}
+const AUDIT_ORIGIN="https://clocked-overnight-audits.tylerboylan.workers.dev";
+const WORKFLOW_URL="https://github.com/TylerBoylan/Penalty-Tracker/actions/workflows/overnight-changes.yml";
+function fetchAudit(rel){
+  const q="?t="+Date.now();
+  const read=url=>fetch(url,{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()});
+  return fetch(AUDIT_ORIGIN+"/audits/"+rel+q,{cache:"no-store"}).then(r=>{
+    if(r.ok)return r.json();
+    throw 0;
+  },()=>read("audits/"+rel+q));
+}
 function ensureDiff(g){
   if(!hasAuditDiff(g))return;
   const id=String(g.gameId);
   if(Object.prototype.hasOwnProperty.call(auditDiffs,id))return;
   auditDiffs[id]=false;
-  fetch("audits/"+id+"/diff.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditDiffs[id]=d;if(view==="audit")render()}).catch(()=>{auditDiffs[id]=null;if(view==="audit")render()});
+  fetchAudit(id+"/diff.json").then(d=>{auditDiffs[id]=d;if(view==="audit")render()}).catch(()=>{auditDiffs[id]=null;if(view==="audit")render()});
 }
-const WORKFLOW_URL="https://github.com/TylerBoylan/Penalty-Tracker/actions/workflows/overnight-changes.yml";
 function auditNhlId(g){
   if(!g)return "";
   const direct=g.gameId!=null?String(g.gameId):"";
@@ -540,7 +549,7 @@ function legacyCopy(text){
   }
   return ok;
 }
-function runWorkflow(id){
+function openWorkflow(id){
   const popup=window.open(WORKFLOW_URL,"_blank","noopener,noreferrer");
   if(popup){try{popup.opener=null}catch(e){}}
   if(!id){toast("Open the workflow and paste the game ID");return}
@@ -551,6 +560,27 @@ function runWorkflow(id){
     return;
   }
   toast(legacyCopy(String(id))?copied:shown);
+}
+let auditChecking=false;
+function runWorkflow(id){
+  if(auditChecking)return;
+  auditChecking=true;
+  const btn=$("#a-run");
+  if(btn){btn.disabled=true;btn.textContent="Checking…"}
+  toast("Checking");
+  const finish=()=>{auditChecking=false;const b=$("#a-run");if(b&&b.textContent==="Checking…"){b.disabled=false;b.textContent="Check now"}};
+  fetch(AUDIT_ORIGIN+"/run?mode=auto",{method:"POST",cache:"no-store"}).then(r=>r.text().then(text=>{
+    let body={};
+    try{body=text?JSON.parse(text):{}}catch(e){}
+    return {status:r.status,ok:r.ok,body};
+  })).then(res=>{
+    finish();
+    if(res.status===429||(res.body&&res.body.cooldown)){toast("Already checked recently");auditDiffs={};loadAudits();return}
+    if(!res.ok){openWorkflow(id);return}
+    toast("Updated");
+    auditDiffs={};
+    loadAudits();
+  }).catch(()=>{finish();openWorkflow(id)});
 }
 function renderAudit(){
   const g=findAudit(auditKey);
@@ -588,7 +618,7 @@ function renderAudit(){
   const mineLine=auditMineLine(g);
   const tone=auditIsMine(g)?(auditInPerson(g)?" mine fly":" mine"):"";
   const nhlId=auditNhlId(g);
-  const runHtml=`<div class="card runflow"><button type="button" class="pri" id="a-run">Run workflow</button><div class="sub gid" id="a-gid">${nhlId?"Game ID "+esc(nhlId):"Game ID unavailable"}</div></div>`;
+  const runHtml=`<div class="card runflow"><button type="button" class="pri" id="a-run">Check now</button><div class="sub gid" id="a-gid">${nhlId?"Game ID "+esc(nhlId):"Game ID unavailable"}</div></div>`;
   $("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Overnight</button>
   <div class="card audit-card${tone}" style="margin-top:8px"><div style="font-weight:800;font-size:20px">${esc(g.away||"—")} @ ${esc(g.home||"—")}</div><div class="sub">${g.date?fmtD(g.date):""}${mineLine?" · "+esc(mineLine):""}${g.sample?' · <span class="pill sample">Sample</span>':""}</div>${when?`<div class="sub" style="margin-top:4px">${esc(when)}</div>`:""}</div>
   ${runHtml}
@@ -703,9 +733,9 @@ function talkDemo(){
 function loadAudits(){
   if(typeof fetch!=="function")return;
   const paint=()=>{if(view==="dash"||view==="audit")render()};
-  const cfg=fetch("audits/config.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(c=>{rolePatterns=(c&&c.trackedRolePatterns)||null}).catch(()=>{});
+  const cfg=fetchAudit("config.json").then(c=>{rolePatterns=(c&&c.trackedRolePatterns)||null}).catch(()=>{});
   const sched=fetch("schedule.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{scheduleGames=(d&&d.games)||[]}).catch(()=>{});
-  const idx=fetch("audits/index.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{auditIndex=d}).catch(()=>{if(!auditIndex)auditIndex={games:[]}});
+  const idx=fetchAudit("index.json").then(d=>{auditIndex=d}).catch(()=>{if(!auditIndex)auditIndex={games:[]}});
   Promise.all([cfg,sched,idx]).then(paint);
 }
 function render(){
