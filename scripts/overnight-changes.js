@@ -183,6 +183,7 @@ async function main() {
   }
   const config = readJson(CONFIG_PATH, {});
   const patterns = config.trackedRolePatterns || Audit.DEFAULT_ROLE_PATTERNS;
+  const firstSlate = config.firstSlateDate || "2026-12-16";
   const now = Audit.etParts(new Date());
   if (mode === "auto") mode = (now.hour >= 6 && now.hour < 12) ? "morning" : "horn";
   const schedule = readJson(SCHEDULE_PATH, { games: [] });
@@ -195,16 +196,25 @@ async function main() {
   if (gameArg) {
     const id = Number(gameArg);
     const sched = Audit.matchScheduleGame(schedule.games || [], { id: id, date: dateArg || null });
+    const knownDate = (sched && sched.date) || dateArg || null;
+    if (Audit.beforeFirstSlate(knownDate, firstSlate)) {
+      console.log("Skipping " + id + (knownDate ? " on " + knownDate : "") + ". First final-horn night is " + firstSlate + ".");
+      return;
+    }
     jobs.push({
       gameId: id,
       schedule: trackedSchedule(sched, patterns),
-      date: (sched && sched.date) || dateArg || null,
+      date: knownDate,
       score: null,
       startTimeUTC: null
     });
   } else {
     const slateDate = dateArg || Audit.slateDate(now, mode === "baseline" ? "horn" : mode);
     console.log("Slate " + slateDate);
+    if (Audit.beforeFirstSlate(slateDate, firstSlate)) {
+      console.log("Slate " + slateDate + " is before " + firstSlate + ", the first night with a final-horn baseline. Nothing to snapshot.");
+      return;
+    }
     const slate = await discoverSlate(slateDate);
     console.log("Games on the slate: " + (slate.length ? slate.map(g => abbrev(g.awayTeam) + "@" + abbrev(g.homeTeam) + " " + (g.gameState || "?")).join("; ") : "none"));
     slate.forEach(score => {
@@ -264,6 +274,10 @@ async function main() {
       const gameDate = job.date || (score && score.gameDate) || (pbp && pbp.gameDate) || (baseline && baseline.date);
       const away = abbrev(score && score.awayTeam) || (baseline && baseline.away) || (job.schedule && job.schedule.away) || null;
       const home = abbrev(score && score.homeTeam) || (baseline && baseline.home) || (job.schedule && job.schedule.home) || null;
+      if (Audit.beforeFirstSlate(gameDate, firstSlate)) {
+        console.log((away && home ? away + " @ " + home : id) + " " + (gameDate || "") + " is before " + firstSlate + ". Skipping.");
+        continue;
+      }
       const final = Audit.isFinalState(score && score.gameState);
       const decision = Audit.decideAction({
         mode: mode,

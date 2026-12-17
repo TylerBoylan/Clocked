@@ -417,6 +417,67 @@ test("export CSV round-trips and merges onto the same game without a duplicate",
   assert.strictEqual(api.unpackBackup("[]"), null);
 });
 
+test("slates before the first final-horn night are not snapshotted", () => {
+  const { spawnSync } = require("child_process");
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/audits/config.json"), "utf8"));
+  const fallback = JSON.parse(fs.readFileSync(path.join(__dirname, "../apps/clocked/fallback/audits/config.json"), "utf8"));
+  assert.strictEqual(config.firstSlateDate, "2026-12-16");
+  assert.strictEqual(fallback.firstSlateDate, config.firstSlateDate);
+  assert.strictEqual(Audit.beforeFirstSlate("2026-12-15", config.firstSlateDate), true);
+  assert.strictEqual(Audit.beforeFirstSlate("2026-12-10", config.firstSlateDate), true);
+  assert.strictEqual(Audit.beforeFirstSlate("2026-12-16", config.firstSlateDate), false);
+  assert.strictEqual(Audit.beforeFirstSlate("2026-12-17", config.firstSlateDate), false);
+  assert.strictEqual(Audit.beforeFirstSlate("", config.firstSlateDate), false);
+  const upcoming = [
+    Audit.slateDate({ date: "2026-12-16", hour: 20, minute: 0 }, "horn"),
+    Audit.slateDate({ date: "2026-12-17", hour: 0, minute: 30 }, "horn"),
+    Audit.slateDate({ date: "2026-12-17", hour: 2, minute: 30 }, "horn"),
+    Audit.slateDate({ date: "2026-12-17", hour: 7, minute: 17 }, "morning"),
+    Audit.slateDate({ date: "2026-12-17", hour: 9, minute: 47 }, "morning")
+  ];
+  upcoming.forEach(slate => {
+    assert.ok(slate >= "2026-12-16", slate);
+    assert.strictEqual(Audit.beforeFirstSlate(slate, config.firstSlateDate), false, slate);
+  });
+  const stillDec15 = Audit.slateDate({ date: "2026-12-16", hour: 18, minute: 8 }, "morning");
+  assert.strictEqual(stillDec15, "2026-12-15");
+  assert.strictEqual(Audit.beforeFirstSlate(stillDec15, config.firstSlateDate), true);
+  const root = path.join(__dirname, "..");
+  function run(env) {
+    return spawnSync(process.execPath, ["scripts/overnight-changes.js"], {
+      cwd: root,
+      env: Object.assign({}, process.env, env),
+      encoding: "utf8"
+    });
+  }
+  const byDate = run({ AUDIT_DATE: "2026-12-15", AUDIT_MODE: "morning", AUDIT_WRITE: "1" });
+  assert.strictEqual(byDate.status, 0, byDate.stderr);
+  assert.match(byDate.stdout, /Slate 2026-12-15/);
+  assert.match(byDate.stdout, /Nothing to snapshot/);
+  assert.doesNotMatch(byDate.stdout, /GET /);
+  const byGame = run({ AUDIT_GAME: "2026020536", AUDIT_DATE: "2026-12-15", AUDIT_MODE: "horn", AUDIT_WRITE: "1" });
+  assert.strictEqual(byGame.status, 0, byGame.stderr);
+  assert.match(byGame.stdout, /Skipping 2026020536 on 2026-12-15/);
+  assert.doesNotMatch(byGame.stdout, /GET /);
+  assert.ok(!fs.existsSync(path.join(root, "gigs/audits/2026020536")));
+});
+
+test("Dec 15 audit files are gone and earlier nights remain", () => {
+  const ids = [2026020536, 2026020537, 2026020538, 2026020539, 2026020540, 2026020541, 2026020542, 2026020543, 2026020544, 2026020545, 2026020546];
+  const kept = [2026020516, 2026020511, 2026020499];
+  for (const root of ["gigs/audits", "apps/clocked/fallback/audits"]) {
+    const index = JSON.parse(fs.readFileSync(path.join(__dirname, "..", root, "index.json"), "utf8"));
+    assert.ok(Array.isArray(index.games) && Array.isArray(index.nights), root);
+    assert.deepStrictEqual(index.games.map(g => g.date), ["2026-12-12", "2026-12-11", "2026-12-10"], root);
+    assert.deepStrictEqual(index.nights.map(n => n.date), ["2026-12-12", "2026-12-11", "2026-12-10"], root);
+    assert.deepStrictEqual(index.games.map(g => g.gameId), kept, root);
+    assert.strictEqual(index.nights.reduce((n, night) => n + night.games.length, 0), index.games.length, root);
+    assert.ok(!JSON.stringify(index).includes("2026-12-15"), root);
+    ids.forEach(id => assert.ok(!fs.existsSync(path.join(__dirname, "..", root, String(id))), root + " " + id));
+    kept.forEach(id => assert.ok(fs.existsSync(path.join(__dirname, "..", root, String(id), "status.json")), root + " " + id));
+  }
+});
+
 test("the night slate and the morning slate follow Eastern Time", () => {
   assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 21, minute: 0 }, "horn"), "2026-12-16");
   assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 0, minute: 30 }, "horn"), "2026-12-15");
@@ -530,6 +591,8 @@ test("both Overnight pages and the workflow cover the full slate", () => {
   assert.ok(yml.includes('cron: "47 14 * * *"'));
   assert.ok(yml.includes("MODE=horn"));
   assert.ok(yml.includes("MODE=morning"));
+  assert.ok(yml.includes("firstSlateDate"));
+  assert.ok(!/AUDIT_DATE:.*2026-12-15/.test(yml));
   assert.ok(!fs.existsSync(path.join(__dirname, "../.github/workflows/overnight-changes-backup.yml")));
   assert.ok(!/ghp_|github_pat_|AKIA/.test(fs.readFileSync(path.join(__dirname, "../gigs/index.html"), "utf8")));
 });
