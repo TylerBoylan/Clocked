@@ -1,0 +1,20 @@
+{
+  "gameId": 2026020562,
+  "date": "2026-12-18",
+  "away": "DET",
+  "home": "PHI",
+  "status": "pending",
+  "sample": false,
+  "baselineLate": false,
+  "startTimeUTC": "2026-12-19T00:00:00Z",
+  "startET": "7:00 PM ET",
+  "counts": null,
+  "roles": null,
+  "headline": "",
+  "message": "Waiting for the final horn",
+  "scheduleId": "nhl-2026-12-18-562",
+  "role": "Shot Attempts - Visitor",
+  "position": "SAV",
+  "mine": true,
+  "inPerson": true
+}

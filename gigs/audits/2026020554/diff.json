@@ -1,0 +1,576 @@
+{
+  "gameId": 2026020554,
+  "scheduleId": null,
+  "date": "2026-12-17",
+  "away": "LAK",
+  "home": "PIT",
+  "role": null,
+  "sample": false,
+  "baselineCapturedAt": "2026-12-18T06:26:34.039Z",
+  "baselineCapturedAtET": "Dec 18, 1:26 AM ET",
+  "morningCapturedAt": "2026-12-18T17:44:03.132Z",
+  "morningCapturedAtET": "Dec 18, 12:44 PM ET",
+  "counts": {
+    "added": 1,
+    "removed": 0,
+    "changed": 5
+  },
+  "roles": {
+    "SAH": 2,
+    "SAV": 2,
+    "EA": 2
+  },
+  "headline": "Added · Blocked shot · Type changed · Blocked shot → Missed shot",
+  "changes": [
+    {
+      "kind": "added",
+      "importance": 286,
+      "eventId": 1431,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "13:27",
+      "type": "blocked-shot",
+      "title": "Added · Blocked shot",
+      "detail": "P1 13:27 · #6 Korczak (PIT) · (38, -24) · 5 on 5",
+      "fields": [
+        {
+          "field": "event",
+          "label": "Event",
+          "before": "",
+          "after": "Blocked shot · #6 Korczak (PIT) · Blocked"
+        }
+      ],
+      "before": null,
+      "after": {
+        "eventId": 1431,
+        "period": 1,
+        "periodType": "REG",
+        "time": "13:27",
+        "type": "blocked-shot",
+        "team": "PIT",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8481527,
+            "name": "Korczak",
+            "number": 6,
+            "team": "PIT"
+          },
+          {
+            "role": "blocked",
+            "id": 8481532,
+            "name": "Turcotte",
+            "number": 15,
+            "team": "LAK"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": 38,
+          "y": -24
+        },
+        "zone": "D",
+        "reason": "blocked",
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "SAH"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 252,
+      "eventId": 959,
+      "period": 3,
+      "periodType": "REG",
+      "periodLabel": "P3",
+      "time": "09:58",
+      "type": "missed-shot",
+      "title": "Type changed · Blocked shot → Missed shot",
+      "detail": "P3 09:58 · #22 Lapierre (PIT) · Wrist · (64, -16) · 5 on 5",
+      "fields": [
+        {
+          "field": "type",
+          "label": "Type",
+          "before": "Blocked shot",
+          "after": "Missed shot"
+        },
+        {
+          "field": "shotType",
+          "label": "Shot type",
+          "before": "",
+          "after": "Wrist"
+        },
+        {
+          "field": "coords",
+          "label": "Coordinates",
+          "before": "(70, -11)",
+          "after": "(64, -16)"
+        },
+        {
+          "field": "zone",
+          "label": "Zone",
+          "before": "D",
+          "after": "O"
+        },
+        {
+          "field": "reason",
+          "label": "Reason",
+          "before": "Blocked",
+          "after": "Wide Left"
+        },
+        {
+          "field": "player:blocked",
+          "label": "Blocked",
+          "before": "#92 Clarke (LAK)",
+          "after": ""
+        },
+        {
+          "field": "player:goalie",
+          "label": "Goalie",
+          "before": "",
+          "after": "#31 Forsberg (LAK)"
+        }
+      ],
+      "before": {
+        "eventId": 959,
+        "period": 3,
+        "periodType": "REG",
+        "time": "09:58",
+        "type": "blocked-shot",
+        "team": "PIT",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8482148,
+            "name": "Lapierre",
+            "number": 22,
+            "team": "PIT"
+          },
+          {
+            "role": "blocked",
+            "id": 8482730,
+            "name": "Clarke",
+            "number": 92,
+            "team": "LAK"
+          }
+        ],
+        "coords": {
+          "x": 70,
+          "y": -11
+        },
+        "zone": "D",
+        "reason": "blocked",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 959,
+        "period": 3,
+        "periodType": "REG",
+        "time": "09:58",
+        "type": "missed-shot",
+        "team": "PIT",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8482148,
+            "name": "Lapierre",
+            "number": 22,
+            "team": "PIT"
+          },
+          {
+            "role": "goalie",
+            "id": 8476341,
+            "name": "Forsberg",
+            "number": 31,
+            "team": "LAK"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": 64,
+          "y": -16
+        },
+        "zone": "O",
+        "reason": "wide-left",
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "SAH"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 204,
+      "eventId": 257,
+      "period": 3,
+      "periodType": "REG",
+      "periodLabel": "P3",
+      "time": "07:02",
+      "type": "missed-shot",
+      "title": "Type changed · Shot on goal → Missed shot",
+      "detail": "P3 07:02 · #56 Haula (LAK) · Deflected · (-82, 0) · 5 on 5",
+      "fields": [
+        {
+          "field": "type",
+          "label": "Type",
+          "before": "Shot on goal",
+          "after": "Missed shot"
+        },
+        {
+          "field": "shotType",
+          "label": "Shot type",
+          "before": "Tip In",
+          "after": "Deflected"
+        },
+        {
+          "field": "reason",
+          "label": "Reason",
+          "before": "",
+          "after": "Wide Left"
+        }
+      ],
+      "before": {
+        "eventId": 257,
+        "period": 3,
+        "periodType": "REG",
+        "time": "07:02",
+        "type": "shot-on-goal",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8475287,
+            "name": "Haula",
+            "number": 56,
+            "team": "LAK"
+          },
+          {
+            "role": "goalie",
+            "id": 8483703,
+            "name": "Murashov",
+            "number": 1,
+            "team": "PIT"
+          }
+        ],
+        "shotType": "tip-in",
+        "coords": {
+          "x": -82,
+          "y": 0
+        },
+        "zone": "O",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 257,
+        "period": 3,
+        "periodType": "REG",
+        "time": "07:02",
+        "type": "missed-shot",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8475287,
+            "name": "Haula",
+            "number": 56,
+            "team": "LAK"
+          },
+          {
+            "role": "goalie",
+            "id": 8483703,
+            "name": "Murashov",
+            "number": 1,
+            "team": "PIT"
+          }
+        ],
+        "shotType": "deflected",
+        "coords": {
+          "x": -82,
+          "y": 0
+        },
+        "zone": "O",
+        "reason": "wide-left",
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "SAV"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 162,
+      "eventId": 111,
+      "period": 3,
+      "periodType": "REG",
+      "periodLabel": "P3",
+      "time": "07:02",
+      "type": "shot-on-goal",
+      "title": "Changed · Time",
+      "detail": "P3 07:02 → 07:03 · #40 Armia (LAK) · Backhand · (-93, -6) · 5 on 5",
+      "fields": [
+        {
+          "field": "time",
+          "label": "Time",
+          "before": "07:02",
+          "after": "07:03"
+        }
+      ],
+      "before": {
+        "eventId": 111,
+        "period": 3,
+        "periodType": "REG",
+        "time": "07:02",
+        "type": "shot-on-goal",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8476469,
+            "name": "Armia",
+            "number": 40,
+            "team": "LAK"
+          },
+          {
+            "role": "goalie",
+            "id": 8483703,
+            "name": "Murashov",
+            "number": 1,
+            "team": "PIT"
+          }
+        ],
+        "shotType": "backhand",
+        "coords": {
+          "x": -93,
+          "y": -6
+        },
+        "zone": "O",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 111,
+        "period": 3,
+        "periodType": "REG",
+        "time": "07:03",
+        "type": "shot-on-goal",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8476469,
+            "name": "Armia",
+            "number": 40,
+            "team": "LAK"
+          },
+          {
+            "role": "goalie",
+            "id": 8483703,
+            "name": "Murashov",
+            "number": 1,
+            "team": "PIT"
+          }
+        ],
+        "shotType": "backhand",
+        "coords": {
+          "x": -93,
+          "y": -6
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "SAV"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 151,
+      "eventId": 767,
+      "period": 2,
+      "periodType": "REG",
+      "periodLabel": "P2",
+      "time": "15:06",
+      "type": "hit",
+      "title": "Changed · Team, Hitter, Hittee",
+      "detail": "P2 15:06 · #14 Laferriere (LAK) · (-15, -37) · 5 on 5",
+      "fields": [
+        {
+          "field": "team",
+          "label": "Team",
+          "before": "PIT",
+          "after": "LAK"
+        },
+        {
+          "field": "player:hitter",
+          "label": "Hitter",
+          "before": "#14 Robertson (PIT)",
+          "after": "#14 Laferriere (LAK)"
+        },
+        {
+          "field": "player:hittee",
+          "label": "Hittee",
+          "before": "#14 Laferriere (LAK)",
+          "after": "#14 Robertson (PIT)"
+        }
+      ],
+      "before": {
+        "eventId": 767,
+        "period": 2,
+        "periodType": "REG",
+        "time": "15:06",
+        "type": "hit",
+        "team": "PIT",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8481582,
+            "name": "Robertson",
+            "number": 14,
+            "team": "PIT"
+          },
+          {
+            "role": "hittee",
+            "id": 8482155,
+            "name": "Laferriere",
+            "number": 14,
+            "team": "LAK"
+          }
+        ],
+        "coords": {
+          "x": -15,
+          "y": -37
+        },
+        "zone": "N",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 767,
+        "period": 2,
+        "periodType": "REG",
+        "time": "15:06",
+        "type": "hit",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8482155,
+            "name": "Laferriere",
+            "number": 14,
+            "team": "LAK"
+          },
+          {
+            "role": "hittee",
+            "id": 8481582,
+            "name": "Robertson",
+            "number": 14,
+            "team": "PIT"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": -15,
+          "y": -37
+        },
+        "zone": "N",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "EA"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 133,
+      "eventId": 414,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "16:34",
+      "type": "hit",
+      "title": "Changed · Hittee",
+      "detail": "P1 16:34 · #21 Laughton (LAK) · (6, 40) · 5 on 5",
+      "fields": [
+        {
+          "field": "player:hittee",
+          "label": "Hittee",
+          "before": "#65 Karlsson (PIT)",
+          "after": "#67 Rakell (PIT)"
+        }
+      ],
+      "before": {
+        "eventId": 414,
+        "period": 1,
+        "periodType": "REG",
+        "time": "16:34",
+        "type": "hit",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8476872,
+            "name": "Laughton",
+            "number": 21,
+            "team": "LAK"
+          },
+          {
+            "role": "hittee",
+            "id": 8474578,
+            "name": "Karlsson",
+            "number": 65,
+            "team": "PIT"
+          }
+        ],
+        "coords": {
+          "x": 6,
+          "y": 40
+        },
+        "zone": "N",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 414,
+        "period": 1,
+        "periodType": "REG",
+        "time": "16:34",
+        "type": "hit",
+        "team": "LAK",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8476872,
+            "name": "Laughton",
+            "number": 21,
+            "team": "LAK"
+          },
+          {
+            "role": "hittee",
+            "id": 8476483,
+            "name": "Rakell",
+            "number": 67,
+            "team": "PIT"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": 6,
+          "y": 40
+        },
+        "zone": "N",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "EA"
+      ]
+    }
+  ]
+}

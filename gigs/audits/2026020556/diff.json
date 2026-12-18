@@ -1,0 +1,125 @@
+{
+  "gameId": 2026020556,
+  "scheduleId": null,
+  "date": "2026-12-17",
+  "away": "SEA",
+  "home": "CBJ",
+  "role": null,
+  "sample": false,
+  "baselineCapturedAt": "2026-12-18T06:26:34.160Z",
+  "baselineCapturedAtET": "Dec 18, 1:26 AM ET",
+  "morningCapturedAt": "2026-12-18T17:44:03.177Z",
+  "morningCapturedAtET": "Dec 18, 12:44 PM ET",
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "changed": 1
+  },
+  "roles": {
+    "SAH": 1,
+    "SAV": 0,
+    "EA": 0
+  },
+  "headline": "Changed · Shot type, Coordinates, Shooter",
+  "changes": [
+    {
+      "kind": "changed",
+      "importance": 180,
+      "eventId": 418,
+      "period": 2,
+      "periodType": "REG",
+      "periodLabel": "P2",
+      "time": "00:23",
+      "type": "shot-on-goal",
+      "title": "Changed · Shot type, Coordinates, Shooter",
+      "detail": "P2 00:23 · #19 Fantilli (CBJ) · Deflected · (-79, 10) · 5 on 5",
+      "fields": [
+        {
+          "field": "shotType",
+          "label": "Shot type",
+          "before": "Snap",
+          "after": "Deflected"
+        },
+        {
+          "field": "coords",
+          "label": "Coordinates",
+          "before": "(-34, 15)",
+          "after": "(-79, 10)"
+        },
+        {
+          "field": "player:shooter",
+          "label": "Shooter",
+          "before": "#8 Werenski (CBJ)",
+          "after": "#19 Fantilli (CBJ)"
+        }
+      ],
+      "before": {
+        "eventId": 418,
+        "period": 2,
+        "periodType": "REG",
+        "time": "00:23",
+        "type": "shot-on-goal",
+        "team": "CBJ",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8478460,
+            "name": "Werenski",
+            "number": 8,
+            "team": "CBJ"
+          },
+          {
+            "role": "goalie",
+            "id": 8475831,
+            "name": "Grubauer",
+            "number": 31,
+            "team": "SEA"
+          }
+        ],
+        "shotType": "snap",
+        "coords": {
+          "x": -34,
+          "y": 15
+        },
+        "zone": "O",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 418,
+        "period": 2,
+        "periodType": "REG",
+        "time": "00:23",
+        "type": "shot-on-goal",
+        "team": "CBJ",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8484166,
+            "name": "Fantilli",
+            "number": 19,
+            "team": "CBJ"
+          },
+          {
+            "role": "goalie",
+            "id": 8475831,
+            "name": "Grubauer",
+            "number": 31,
+            "team": "SEA"
+          }
+        ],
+        "shotType": "deflected",
+        "coords": {
+          "x": -79,
+          "y": 10
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "SAH"
+      ]
+    }
+  ]
+}

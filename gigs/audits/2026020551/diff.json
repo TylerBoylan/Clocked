@@ -1,0 +1,25 @@
+{
+  "gameId": 2026020551,
+  "scheduleId": null,
+  "date": "2026-12-17",
+  "away": "STL",
+  "home": "BOS",
+  "role": null,
+  "sample": false,
+  "baselineCapturedAt": "2026-12-18T06:26:33.917Z",
+  "baselineCapturedAtET": "Dec 18, 1:26 AM ET",
+  "morningCapturedAt": "2026-12-18T17:44:03.076Z",
+  "morningCapturedAtET": "Dec 18, 12:44 PM ET",
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "changed": 0
+  },
+  "roles": {
+    "SAH": 0,
+    "SAV": 0,
+    "EA": 0
+  },
+  "headline": "",
+  "changes": []
+}

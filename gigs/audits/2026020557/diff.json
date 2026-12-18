@@ -1,0 +1,322 @@
+{
+  "gameId": 2026020557,
+  "scheduleId": null,
+  "date": "2026-12-17",
+  "away": "DAL",
+  "home": "EDM",
+  "role": null,
+  "sample": false,
+  "baselineCapturedAt": "2026-12-18T06:26:34.280Z",
+  "baselineCapturedAtET": "Dec 18, 1:26 AM ET",
+  "morningCapturedAt": "2026-12-18T17:44:03.249Z",
+  "morningCapturedAtET": "Dec 18, 12:44 PM ET",
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "changed": 3
+  },
+  "roles": {
+    "SAH": 0,
+    "SAV": 1,
+    "EA": 2
+  },
+  "headline": "Type changed · Missed shot → Blocked shot · Changed · Hittee",
+  "changes": [
+    {
+      "kind": "changed",
+      "importance": 252,
+      "eventId": 352,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "13:17",
+      "type": "blocked-shot",
+      "title": "Type changed · Missed shot → Blocked shot",
+      "detail": "P1 13:17 · #96 Rantanen (DAL) · (-83, -1) · 5 on 5",
+      "fields": [
+        {
+          "field": "type",
+          "label": "Type",
+          "before": "Missed shot",
+          "after": "Blocked shot"
+        },
+        {
+          "field": "shotType",
+          "label": "Shot type",
+          "before": "Wrist",
+          "after": ""
+        },
+        {
+          "field": "coords",
+          "label": "Coordinates",
+          "before": "(-80, 1)",
+          "after": "(-83, -1)"
+        },
+        {
+          "field": "zone",
+          "label": "Zone",
+          "before": "O",
+          "after": "D"
+        },
+        {
+          "field": "reason",
+          "label": "Reason",
+          "before": "Wide Left",
+          "after": "Blocked"
+        },
+        {
+          "field": "player:blocked",
+          "label": "Blocked",
+          "before": "",
+          "after": "#14 Ekholm (EDM)"
+        },
+        {
+          "field": "player:goalie",
+          "label": "Goalie",
+          "before": "#27 Levi (EDM)",
+          "after": ""
+        }
+      ],
+      "before": {
+        "eventId": 352,
+        "period": 1,
+        "periodType": "REG",
+        "time": "13:17",
+        "type": "missed-shot",
+        "team": "DAL",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8478420,
+            "name": "Rantanen",
+            "number": 96,
+            "team": "DAL"
+          },
+          {
+            "role": "goalie",
+            "id": 8482221,
+            "name": "Levi",
+            "number": 27,
+            "team": "EDM"
+          }
+        ],
+        "shotType": "wrist",
+        "coords": {
+          "x": -80,
+          "y": 1
+        },
+        "zone": "O",
+        "reason": "wide-left",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 352,
+        "period": 1,
+        "periodType": "REG",
+        "time": "13:17",
+        "type": "blocked-shot",
+        "team": "DAL",
+        "players": [
+          {
+            "role": "shooter",
+            "id": 8478420,
+            "name": "Rantanen",
+            "number": 96,
+            "team": "DAL"
+          },
+          {
+            "role": "blocked",
+            "id": 8475218,
+            "name": "Ekholm",
+            "number": 14,
+            "team": "EDM"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": -83,
+          "y": -1
+        },
+        "zone": "D",
+        "reason": "blocked",
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "SAV"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 133,
+      "eventId": 401,
+      "period": 1,
+      "periodType": "REG",
+      "periodLabel": "P1",
+      "time": "15:40",
+      "type": "hit",
+      "title": "Changed · Hittee",
+      "detail": "P1 15:40 · #34 Dach (EDM) · (85, 38) · 5 on 5",
+      "fields": [
+        {
+          "field": "player:hittee",
+          "label": "Hittee",
+          "before": "#4 Heiskanen (DAL)",
+          "after": "#23 Lindell (DAL)"
+        }
+      ],
+      "before": {
+        "eventId": 401,
+        "period": 1,
+        "periodType": "REG",
+        "time": "15:40",
+        "type": "hit",
+        "team": "EDM",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8482703,
+            "name": "Dach",
+            "number": 34,
+            "team": "EDM"
+          },
+          {
+            "role": "hittee",
+            "id": 8480036,
+            "name": "Heiskanen",
+            "number": 4,
+            "team": "DAL"
+          }
+        ],
+        "coords": {
+          "x": 85,
+          "y": 38
+        },
+        "zone": "O",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 401,
+        "period": 1,
+        "periodType": "REG",
+        "time": "15:40",
+        "type": "hit",
+        "team": "EDM",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8482703,
+            "name": "Dach",
+            "number": 34,
+            "team": "EDM"
+          },
+          {
+            "role": "hittee",
+            "id": 8476902,
+            "name": "Lindell",
+            "number": 23,
+            "team": "DAL"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": 85,
+          "y": 38
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "EA"
+      ]
+    },
+    {
+      "kind": "changed",
+      "importance": 133,
+      "eventId": 667,
+      "period": 2,
+      "periodType": "REG",
+      "periodLabel": "P2",
+      "time": "08:26",
+      "type": "hit",
+      "title": "Changed · Hittee",
+      "detail": "P2 08:26 · #24 Hintz (DAL) · (73, 42) · 5 on 5",
+      "fields": [
+        {
+          "field": "player:hittee",
+          "label": "Hittee",
+          "before": "#26 Formenton (EDM)",
+          "after": "#16 Dickinson (EDM)"
+        }
+      ],
+      "before": {
+        "eventId": 667,
+        "period": 2,
+        "periodType": "REG",
+        "time": "08:26",
+        "type": "hit",
+        "team": "DAL",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8478449,
+            "name": "Hintz",
+            "number": 24,
+            "team": "DAL"
+          },
+          {
+            "role": "hittee",
+            "id": 8480029,
+            "name": "Formenton",
+            "number": 26,
+            "team": "EDM"
+          }
+        ],
+        "coords": {
+          "x": 73,
+          "y": 42
+        },
+        "zone": "O",
+        "strength": "5 on 5"
+      },
+      "after": {
+        "eventId": 667,
+        "period": 2,
+        "periodType": "REG",
+        "time": "08:26",
+        "type": "hit",
+        "team": "DAL",
+        "players": [
+          {
+            "role": "hitter",
+            "id": 8478449,
+            "name": "Hintz",
+            "number": 24,
+            "team": "DAL"
+          },
+          {
+            "role": "hittee",
+            "id": 8477450,
+            "name": "Dickinson",
+            "number": 16,
+            "team": "EDM"
+          }
+        ],
+        "shotType": null,
+        "coords": {
+          "x": 73,
+          "y": 42
+        },
+        "zone": "O",
+        "reason": null,
+        "penalty": null,
+        "strength": "5 on 5"
+      },
+      "roles": [
+        "EA"
+      ]
+    }
+  ]
+}
