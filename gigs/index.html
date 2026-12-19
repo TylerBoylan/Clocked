@@ -458,7 +458,11 @@ let auditFilter=localStorage.getItem("gt_audit_filter")==="mine"?"mine":"all";
 let auditDayOpen={};
 function overnightDay(){
   if(window.__TODAY__)return window.__TODAY__;
-  if(window.Audit&&Audit.etParts)return Audit.etParts(new Date()).date;
+  if(window.Audit&&Audit.etParts){
+    const now=Audit.etParts(new Date());
+    if(now.hour<5&&Audit.addDays)return Audit.addDays(now.date,-1);
+    return now.date;
+  }
   return today();
 }
 function auditKindLine(g){
@@ -550,12 +554,12 @@ function renderAuditList(){
     const today=n.date===day;
     return `<div class="aday${open?" open":""}${today?" today":""}">${`<button type="button" class="ah" data-aday="${esc(n.date||"")}" aria-expanded="${open?"true":"false"}"><span><span class="adate">${esc(n.date?fmtS(n.date):"Undated")}${today?" · Today":""}</span><span class="meta">${esc(auditDaySummary(n.games))}</span></span><span class="chev">${open?"⌄":"›"}</span></button>`}<div class="abody">${n.games.map(auditCardHtml).join("")}</div></div>`;
   }).join(""):`<div class="card sub">${empty}</div>`;
-  const checkLabel=auditChecking?"Checking…":"Check today";
-  const seg=`<div class="auditbar"><div class="seg" role="group" aria-label="Which games"><button type="button" data-af="all" class="${auditFilter==="all"?"on":""}">All NHL</button><button type="button" data-af="mine" class="${auditFilter==="mine"?"on":""}">My shifts</button></div><button type="button" class="chk" id="a-check-today"${auditChecking?" disabled":""}>${checkLabel}</button></div>`;
+  const checkLabel=auditChecking?"Checking…":"Check all";
+  const seg=`<div class="auditbar"><div class="seg" role="group" aria-label="Which games"><button type="button" data-af="all" class="${auditFilter==="all"?"on":""}">All NHL</button><button type="button" data-af="mine" class="${auditFilter==="mine"?"on":""}">My shifts</button></div><button type="button" class="chk" id="a-check-all"${auditChecking?" disabled":""}>${checkLabel}</button></div>`;
   $("#v-audit").innerHTML=seg+mineHtml+body+`<div class="sub" style="margin:4px 4px 12px">Every NHL game. Baseline after the final horn. Morning check around 7 AM ET. My shifts highlights games you worked.</div>`;
   document.querySelectorAll("#v-audit [data-af]").forEach(b=>b.onclick=()=>{auditFilter=b.dataset.af;localStorage.setItem("gt_audit_filter",auditFilter);render()});
-  const checkToday=$("#a-check-today");
-  if(checkToday)checkToday.onclick=()=>runTodayCheck();
+  const checkAll=$("#a-check-all");
+  if(checkAll)checkAll.onclick=()=>runAllCheck();
   document.querySelectorAll("#v-audit [data-aday]").forEach(b=>b.onclick=()=>{const d=b.dataset.aday;auditDayOpen[d]=!auditDayIsOpen(d);render()});
   document.querySelectorAll("#v-audit [data-audit]").forEach(c=>c.onclick=()=>openAudit(c.dataset.audit));
 }
@@ -624,8 +628,8 @@ function openWorkflow(id){
 }
 let auditChecking=false;
 function paintAuditCheck(){
-  const todayBtn=$("#a-check-today");
-  if(todayBtn){todayBtn.disabled=!!auditChecking;todayBtn.textContent=auditChecking?"Checking…":"Check today"}
+  const todayBtn=$("#a-check-all");
+  if(todayBtn){todayBtn.disabled=!!auditChecking;todayBtn.textContent=auditChecking?"Checking…":"Check all"}
   const gameBtn=$("#a-run");
   if(gameBtn){gameBtn.disabled=!!auditChecking;gameBtn.textContent=auditChecking?"Checking…":"Check now"}
 }
@@ -652,7 +656,7 @@ function runAuditCheck(opts){
   }).catch(()=>{finish();openWorkflow(opts.id)});
 }
 function runWorkflow(id){runAuditCheck({id:id})}
-function runTodayCheck(){runAuditCheck({date:overnightDay()})}
+function runAllCheck(){runAuditCheck()}
 function renderAudit(){
   const g=findAudit(auditKey);
   if(!g||!visibleAudit(g)){$("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Overnight</button><div class="card sub">That game isn’t in the overnight list.</div>`;$("#a-back").onclick=()=>{auditKey=null;show("audit")};return}
