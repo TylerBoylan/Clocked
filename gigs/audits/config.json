@@ -1,7 +1,7 @@
 {
   "comment": "The overnight job snapshots every NHL game on the public schedule from firstSlateDate forward. Earlier nights stay as history and are not baselined or diffed again. My shifts matches schedule.json role against these phrases (case-insensitive). Event Analyst, Central Scorer, and Shot Attempts are included. Spotter & Video is not; add \"spotter\" or \"sav\" to include it.",
   "trackedRolePatterns": ["event analyst", "central scorer", "shot attempts", "scorer"],
-  "finalStates": ["OFF", "FINAL", "OFFICIAL"],
+  "finalStates": ["OFF", "OFFICIAL"],
   "lookbackDays": 2,
   "firstSlateDate": "2026-12-16"
 }

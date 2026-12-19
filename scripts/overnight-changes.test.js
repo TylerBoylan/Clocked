@@ -494,6 +494,28 @@ test("the night slate and the morning slate follow Eastern Time", () => {
   assert.strictEqual(Audit.slateDate({ date: "2026-12-16", hour: 1, minute: 0 }, "morning"), "2026-12-14");
 });
 
+test("FINAL is not a baseline lock; OFF and OFFICIAL are", () => {
+  assert.deepStrictEqual(Audit.FINAL_STATES, ["OFF", "OFFICIAL"]);
+  assert.strictEqual(Audit.isFinalState("FINAL"), false);
+  assert.strictEqual(Audit.isFinalState("final"), false);
+  assert.strictEqual(Audit.isFinalState("OFF"), true);
+  assert.strictEqual(Audit.isFinalState("OFFICIAL"), true);
+  assert.strictEqual(Audit.isFinalState("LIVE"), false);
+  const config = JSON.parse(fs.readFileSync(path.join(__dirname, "../gigs/audits/config.json"), "utf8"));
+  const fallback = JSON.parse(fs.readFileSync(path.join(__dirname, "../apps/clocked/fallback/audits/config.json"), "utf8"));
+  assert.deepStrictEqual(config.finalStates, ["OFF", "OFFICIAL"]);
+  assert.deepStrictEqual(fallback.finalStates, config.finalStates);
+  const night = { date: "2026-12-16", hour: 22, minute: 0 };
+  const horn = { mode: "horn", hasBaseline: false, hasMorning: false, gameDate: "2026-12-16", now: night };
+  assert.strictEqual(Audit.decideAction(Object.assign({}, horn, { final: Audit.isFinalState("FINAL") })).action, "wait");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, horn, { final: Audit.isFinalState("OFF") })).action, "baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, horn, { final: Audit.isFinalState("OFFICIAL") })).action, "baseline");
+  const auto = Object.assign({}, horn, { mode: "auto" });
+  assert.strictEqual(Audit.decideAction(Object.assign({}, auto, { final: Audit.isFinalState("FINAL") })).action, "wait");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, auto, { final: Audit.isFinalState("OFF") })).action, "baseline");
+  assert.strictEqual(Audit.decideAction(Object.assign({}, auto, { final: Audit.isFinalState("OFFICIAL") })).action, "baseline");
+});
+
 test("final-horn mode baselines a final game and skips the rest", () => {
   const live = { mode: "horn", final: false, hasBaseline: false, gameDate: "2026-12-15", now: { date: "2026-12-15", hour: 22, minute: 0 } };
   assert.strictEqual(Audit.decideAction(live).action, "wait");
@@ -649,8 +671,8 @@ test("both Overnight pages and the workflow cover the full slate", () => {
   const pub = fs.readFileSync(path.join(__dirname, "../apps/clocked/public/audit.js"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "../gigs/audit.js"), "utf8");
   assert.strictEqual(pub, src);
-  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v21"'));
-  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v7"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v22"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v8"'));
   const route = fs.readFileSync(path.join(__dirname, "../apps/clocked/src/app/api/audits/[...path]/route.ts"), "utf8");
   assert.ok(route.includes('process.env.CLOCKED_AUDITS_UPSTREAM || "https://clocked-overnight-audits.tylerboylan.workers.dev/audits"'));
   assert.ok(route.includes("upstreamUrl(rel)"));
