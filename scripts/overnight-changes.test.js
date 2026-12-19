@@ -613,6 +613,9 @@ test("both Overnight pages and the workflow cover the full slate", () => {
     assert.ok(html.includes("All NHL"), file);
     assert.ok(html.includes("My shifts"), file);
     assert.ok(html.includes("My games"), file);
+    assert.ok(html.includes("matchup(g)"), file);
+    assert.ok(html.includes("logo(g.away,1)"), file);
+    assert.ok(html.includes("https://assets.nhle.com/logos/nhl/svg/"), file);
     assert.ok(html.includes("overnightDay"), file);
     assert.ok(html.includes("if(window.__TODAY__)return window.__TODAY__;"), file);
     assert.ok(html.includes("now.hour<5"), file);
