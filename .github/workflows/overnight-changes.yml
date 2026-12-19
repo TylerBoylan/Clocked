@@ -8,7 +8,7 @@
 # The extra time on either end is idle: a game that is still live, or that
 # already has a baseline, is skipped. East Coast games that end around
 # 10 PM and West Coast games that end after 1 AM each get a baseline on the
-# first run after FINAL or OFF. A dropped run is covered by the next half
+# first run after OFF or OFFICIAL. A dropped run is covered by the next half
 # hour, so there is no second workflow.
 #
 # Morning: 12:17 UTC (7:17 AM EST / 8:17 AM EDT) diffs every baselined game
