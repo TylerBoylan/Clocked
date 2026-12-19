@@ -120,6 +120,8 @@ nav button.dot::after{content:"";position:absolute;top:4px;left:50%;margin-left:
 .audit-card.mine{box-shadow:inset 4px 0 0 #c42a24}
 .audit-card.mine.fly{box-shadow:inset 4px 0 0 #d06800}
 .audit-card .roles{display:flex;gap:10px;margin-top:4px;font-size:12px;font-variant-numeric:tabular-nums}
+.audit-card .matchup{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.audit-card .match{margin:4px 0 8px}
 .audit-card .roles b{font-weight:700;color:var(--tx)}
 .pill.role{color:#eee;background:#2a2a2a}
 .micbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:14px;background:#141414;color:#fff;border:1px solid #333}
@@ -458,7 +460,11 @@ let auditFilter=localStorage.getItem("gt_audit_filter")==="mine"?"mine":"all";
 let auditDayOpen={};
 function overnightDay(){
   if(window.__TODAY__)return window.__TODAY__;
-  if(window.Audit&&Audit.etParts)return Audit.etParts(new Date()).date;
+  if(window.Audit&&Audit.etParts){
+    const now=Audit.etParts(new Date());
+    if(now.hour<5&&Audit.addDays)return Audit.addDays(now.date,-1);
+    return now.date;
+  }
   return today();
 }
 function auditKindLine(g){
@@ -504,7 +510,7 @@ function auditCardHtml(g){
   const when=g.sample?"":auditWhen(g);
   const note=g.message&&(g.status==="baseline"||g.status==="missed-baseline")?g.message:"";
   const puck=(g.status==="pending"||g.status==="waiting")&&g.startET?g.startET:"";
-  return `<div class="card ngc audit-card${tone}" data-audit="${esc(id)}" style="cursor:pointer" role="button" tabindex="0"><div class="row" style="align-items:baseline"><div style="font-weight:700">${esc(g.away||"—")} @ ${esc(g.home||"—")}</div>${mine?`<div class="sub" style="text-align:right">${esc(mine)}</div>`:""}</div>${g.sample?'<div class="sub"><span class="pill sample">Sample</span></div>':""}${puck?`<div class="sub">${esc(puck)}</div>`:""}${when?`<div class="sub">${esc(when)}</div>`:""}${g.baselineLate&&g.status==="ready"?'<div class="sub">Saved after the night window</div>':""}${roles?`<div class="roles">${["SAH","SAV","EA"].map(k=>`<span><b>${roles[k]||0}</b> ${k}</span>`).join("")}</div>`:""}${kind?`<div class="sub" style="margin-top:4px">${esc(kind)}</div>`:""}${pending&&!note?`<div class="sub" style="margin-top:4px">${esc(pending)}</div>`:""}${note?`<div class="sub" style="margin-top:4px">${esc(note)}</div>`:""}${g.headline?`<div class="sub" style="margin-top:4px">${esc(g.headline)}</div>`:""}</div>`;
+  return `<div class="card ngc audit-card${tone}" data-audit="${esc(id)}" style="cursor:pointer" role="button" tabindex="0"><div class="row" style="align-items:center"><div class="matchup">${matchup(g)}</div>${mine?`<div class="sub" style="text-align:right">${esc(mine)}</div>`:""}</div>${g.sample?'<div class="sub"><span class="pill sample">Sample</span></div>':""}${puck?`<div class="sub">${esc(puck)}</div>`:""}${when?`<div class="sub">${esc(when)}</div>`:""}${g.baselineLate&&g.status==="ready"?'<div class="sub">Saved after the night window</div>':""}${roles?`<div class="roles">${["SAH","SAV","EA"].map(k=>`<span><b>${roles[k]||0}</b> ${k}</span>`).join("")}</div>`:""}${kind?`<div class="sub" style="margin-top:4px">${esc(kind)}</div>`:""}${pending&&!note?`<div class="sub" style="margin-top:4px">${esc(pending)}</div>`:""}${note?`<div class="sub" style="margin-top:4px">${esc(note)}</div>`:""}${g.headline?`<div class="sub" style="margin-top:4px">${esc(g.headline)}</div>`:""}</div>`;
 }
 function auditDayIsOpen(date){
   if(Object.prototype.hasOwnProperty.call(auditDayOpen,date))return !!auditDayOpen[date];
@@ -550,12 +556,12 @@ function renderAuditList(){
     const today=n.date===day;
     return `<div class="aday${open?" open":""}${today?" today":""}">${`<button type="button" class="ah" data-aday="${esc(n.date||"")}" aria-expanded="${open?"true":"false"}"><span><span class="adate">${esc(n.date?fmtS(n.date):"Undated")}${today?" · Today":""}</span><span class="meta">${esc(auditDaySummary(n.games))}</span></span><span class="chev">${open?"⌄":"›"}</span></button>`}<div class="abody">${n.games.map(auditCardHtml).join("")}</div></div>`;
   }).join(""):`<div class="card sub">${empty}</div>`;
-  const checkLabel=auditChecking?"Checking…":"Check today";
-  const seg=`<div class="auditbar"><div class="seg" role="group" aria-label="Which games"><button type="button" data-af="all" class="${auditFilter==="all"?"on":""}">All NHL</button><button type="button" data-af="mine" class="${auditFilter==="mine"?"on":""}">My shifts</button></div><button type="button" class="chk" id="a-check-today"${auditChecking?" disabled":""}>${checkLabel}</button></div>`;
+  const checkLabel=auditChecking?"Checking…":"Check all";
+  const seg=`<div class="auditbar"><div class="seg" role="group" aria-label="Which games"><button type="button" data-af="all" class="${auditFilter==="all"?"on":""}">All NHL</button><button type="button" data-af="mine" class="${auditFilter==="mine"?"on":""}">My shifts</button></div><button type="button" class="chk" id="a-check-all"${auditChecking?" disabled":""}>${checkLabel}</button></div>`;
   $("#v-audit").innerHTML=seg+mineHtml+body+`<div class="sub" style="margin:4px 4px 12px">Every NHL game. Baseline after the final horn. Morning check around 7 AM ET. My shifts highlights games you worked.</div>`;
   document.querySelectorAll("#v-audit [data-af]").forEach(b=>b.onclick=()=>{auditFilter=b.dataset.af;localStorage.setItem("gt_audit_filter",auditFilter);render()});
-  const checkToday=$("#a-check-today");
-  if(checkToday)checkToday.onclick=()=>runTodayCheck();
+  const checkAll=$("#a-check-all");
+  if(checkAll)checkAll.onclick=()=>runAllCheck();
   document.querySelectorAll("#v-audit [data-aday]").forEach(b=>b.onclick=()=>{const d=b.dataset.aday;auditDayOpen[d]=!auditDayIsOpen(d);render()});
   document.querySelectorAll("#v-audit [data-audit]").forEach(c=>c.onclick=()=>openAudit(c.dataset.audit));
 }
@@ -624,8 +630,8 @@ function openWorkflow(id){
 }
 let auditChecking=false;
 function paintAuditCheck(){
-  const todayBtn=$("#a-check-today");
-  if(todayBtn){todayBtn.disabled=!!auditChecking;todayBtn.textContent=auditChecking?"Checking…":"Check today"}
+  const todayBtn=$("#a-check-all");
+  if(todayBtn){todayBtn.disabled=!!auditChecking;todayBtn.textContent=auditChecking?"Checking…":"Check all"}
   const gameBtn=$("#a-run");
   if(gameBtn){gameBtn.disabled=!!auditChecking;gameBtn.textContent=auditChecking?"Checking…":"Check now"}
 }
@@ -652,7 +658,7 @@ function runAuditCheck(opts){
   }).catch(()=>{finish();openWorkflow(opts.id)});
 }
 function runWorkflow(id){runAuditCheck({id:id})}
-function runTodayCheck(){runAuditCheck({date:overnightDay()})}
+function runAllCheck(){runAuditCheck()}
 function renderAudit(){
   const g=findAudit(auditKey);
   if(!g||!visibleAudit(g)){$("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Overnight</button><div class="card sub">That game isn’t in the overnight list.</div>`;$("#a-back").onclick=()=>{auditKey=null;show("audit")};return}
@@ -691,7 +697,7 @@ function renderAudit(){
   const nhlId=auditNhlId(g);
   const runHtml=`<div class="card runflow"><button type="button" class="pri" id="a-run">Check now</button><div class="sub gid" id="a-gid">${nhlId?"Game ID "+esc(nhlId):"Game ID unavailable"}</div></div>`;
   $("#v-audit").innerHTML=`<button class="aback" id="a-back">‹ Overnight</button>
-  <div class="card audit-card${tone}" style="margin-top:8px"><div style="font-weight:800;font-size:20px">${esc(g.away||"—")} @ ${esc(g.home||"—")}</div><div class="sub">${g.date?fmtD(g.date):""}${mineLine?" · "+esc(mineLine):""}${g.sample?' · <span class="pill sample">Sample</span>':""}</div>${when?`<div class="sub" style="margin-top:4px">${esc(when)}</div>`:""}</div>
+  <div class="card audit-card${tone}" style="margin-top:8px"><div class="match"><div class="side">${logo(g.away,1)}<span>${esc(g.away||"—")}</span></div><div class="at">@</div><div class="side">${logo(g.home,1)}<span>${esc(g.home||"—")}</span></div></div><div class="sub">${g.date?fmtD(g.date):""}${mineLine?" · "+esc(mineLine):""}${g.sample?' · <span class="pill sample">Sample</span>':""}</div>${when?`<div class="sub" style="margin-top:4px">${esc(when)}</div>`:""}</div>
   ${runHtml}
   ${g.sample?'<div class="banner">Sample diff. The baseline is the live public play-by-play. The morning side is a few edited events so this page has something to show. It is not an NHL overnight review.</div>':""}
   ${!g.sample&&g.baselineLate&&g.message?`<div class="banner">${esc(g.message)}</div>`:""}

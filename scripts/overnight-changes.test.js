@@ -576,13 +576,50 @@ test("schedule rows match an NHL id and Philadelphia stays in person", () => {
   assert.strictEqual(Audit.inPersonGame({ remote: false, home: "TBL" }, "TBL"), true);
 });
 
+test("overnightDay stays on the previous ET date until 5 AM", () => {
+  for (const file of ["gigs/index.html", "apps/clocked/ui/index.html"]) {
+    const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    const src = html.slice(html.indexOf("function overnightDay"), html.indexOf("function auditKindLine"));
+    function run(iso, todayOverride) {
+      const RealDate = Date;
+      const fixed = new RealDate(iso);
+      class FakeDate extends RealDate {
+        constructor(...args) {
+          if (!args.length) super(fixed.getTime());
+          else super(...args);
+        }
+        static now() { return fixed.getTime(); }
+      }
+      const context = {
+        window: { Audit, __TODAY__: todayOverride },
+        Audit,
+        Date: FakeDate,
+        today: () => "local-today"
+      };
+      vm.createContext(context);
+      vm.runInContext(src + "\nthis.overnightDay = overnightDay;", context);
+      return context.overnightDay();
+    }
+    assert.strictEqual(run("2026-12-19T06:30:00.000Z"), "2026-12-18", file + " 1:30 AM ET");
+    assert.strictEqual(run("2026-12-19T09:59:00.000Z"), "2026-12-18", file + " 4:59 AM ET");
+    assert.strictEqual(run("2026-12-19T10:00:00.000Z"), "2026-12-19", file + " 5:00 AM ET");
+    assert.strictEqual(run("2026-12-19T06:30:00.000Z", "2026-12-16"), "2026-12-16", file + " __TODAY__");
+  }
+});
+
 test("both Overnight pages and the workflow cover the full slate", () => {
   for (const file of ["gigs/index.html", "apps/clocked/ui/index.html"]) {
     const html = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
     assert.ok(html.includes("All NHL"), file);
     assert.ok(html.includes("My shifts"), file);
     assert.ok(html.includes("My games"), file);
+    assert.ok(html.includes("matchup(g)"), file);
+    assert.ok(html.includes("logo(g.away,1)"), file);
+    assert.ok(html.includes("https://assets.nhle.com/logos/nhl/svg/"), file);
     assert.ok(html.includes("overnightDay"), file);
+    assert.ok(html.includes("if(window.__TODAY__)return window.__TODAY__;"), file);
+    assert.ok(html.includes("now.hour<5"), file);
+    assert.ok(html.includes("Audit.addDays(now.date,-1)"), file);
     assert.ok(html.includes("America/New_York") || html.includes("Audit.etParts"), file);
     assert.ok(html.includes("data-aday"), file);
     assert.ok(html.includes("auditDayIsOpen"), file);
@@ -592,15 +629,16 @@ test("both Overnight pages and the workflow cover the full slate", () => {
     assert.ok(audit.includes("pays "), file);
     assert.ok(!/Remote/.test(audit), file);
     assert.ok(html.includes("Check now"), file);
-    assert.ok(html.includes("Check today"), file);
-    assert.ok(html.includes('id="a-check-today"'), file);
-    assert.ok(html.includes("runTodayCheck"), file);
+    assert.ok(html.includes("Check all"), file);
+    assert.ok(!html.includes("Check today"), file);
+    assert.ok(html.includes('id="a-check-all"'), file);
+    assert.ok(html.includes("runAllCheck"), file);
     assert.ok(html.includes("https://clocked-overnight-audits.tylerboylan.workers.dev"), file);
     assert.ok(html.includes('AUDIT_ORIGIN+"/audits/"+rel'), file);
     assert.ok(html.includes('read("audits/"+rel+q)'), file);
     assert.ok(html.includes('AUDIT_ORIGIN+"/run?mode=auto"+date'), file);
-    assert.ok(html.includes('("&date="+encodeURIComponent(opts.date))'), file);
-    assert.ok(html.includes("runTodayCheck(){runAuditCheck({date:overnightDay()})}"), file);
+    assert.ok(html.includes("runAllCheck(){runAuditCheck()}"), file);
+    assert.ok(!html.includes("runAuditCheck({date:overnightDay()})"), file);
     assert.ok(html.includes("Already checked recently"), file);
     assert.ok(html.includes('toast("Updated")'), file);
     assert.ok(html.includes("https://github.com/TylerBoylan/Penalty-Tracker/actions/workflows/overnight-changes.yml"), file);
@@ -611,8 +649,8 @@ test("both Overnight pages and the workflow cover the full slate", () => {
   const pub = fs.readFileSync(path.join(__dirname, "../apps/clocked/public/audit.js"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "../gigs/audit.js"), "utf8");
   assert.strictEqual(pub, src);
-  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v20"'));
-  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v6"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../gigs/sw.js"), "utf8").includes('const CACHE = "clocked-v21"'));
+  assert.ok(fs.readFileSync(path.join(__dirname, "../apps/clocked/public/sw.js"), "utf8").includes('const CACHE = "clocked-sync-v7"'));
   const route = fs.readFileSync(path.join(__dirname, "../apps/clocked/src/app/api/audits/[...path]/route.ts"), "utf8");
   assert.ok(route.includes('process.env.CLOCKED_AUDITS_UPSTREAM || "https://clocked-overnight-audits.tylerboylan.workers.dev/audits"'));
   assert.ok(route.includes("upstreamUrl(rel)"));
